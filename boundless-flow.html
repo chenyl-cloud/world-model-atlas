@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Boundless World Model 交互技术页：从历史画面与机器人动作轨迹出发，理解动作编码、视频扩散生成和分块自回归推演。">
+  <title>Boundless World Model 交互流程 · World Model Atlas</title>
+  <link rel="stylesheet" href="boundless-flow.css">
+  <script src="boundless-flow.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>World Model Atlas</span>
+    </a>
+    <div class="top-meta" aria-label="页面状态">
+      <span class="status-chip">ROUTE 04 · BOUNDLESS</span>
+      <span class="status-chip">WAN2.2-TI2V-5B</span>
+      <span class="status-chip">OFFICIAL CODE · 2026</span>
+      <span class="status-chip warning">TECHNICAL REPORT PENDING</span>
+      <a class="link-chip" href="https://github.com/boundless-large-model/boundless-world-model" target="_blank" rel="noreferrer">官方仓库 ↗</a>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">WORLD MODEL ATLAS / ROUTE 04 / BOUNDLESS WORLD MODEL</p>
+        <h1 id="page-title">给定机器人动作，生成动作执行后的未来视频</h1>
+        <p class="hero-copy">
+          Boundless World Model（BWM）接收历史画面与动作轨迹，将历史画面写入视频潜变量，
+          再把动作编码成上下文条件与时序调制条件，驱动 Wan2.2 Video DiT 预测未来视频。
+          长序列通过分块自回归方式持续展开。
+        </p>
+      </div>
+      <div class="hero-side" aria-label="输入输出摘要">
+        <div class="hero-fact">
+          <small>INPUT · 输入</small>
+          <strong>History Frames + 14D Robot Action Sequence<br>历史画面 + 十四维机器人动作序列</strong>
+        </div>
+        <div class="hero-fact">
+          <small>MODEL · 内部计算</small>
+          <strong>VAE Condition + Action Encoder + Wan2.2 Video DiT<br>VAE 历史条件 + 动作编码器 + 视频扩散 Transformer</strong>
+        </div>
+        <div class="hero-fact">
+          <small>OUTPUT · 输出</small>
+          <strong>Predicted Future Video<br>动作条件下的预测未来视频</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="evidence-banner" role="note">
+      <strong>证据边界 · EVIDENCE BOUNDARY</strong>
+      <span>
+        当前页面基于官方仓库固定提交 <code>44acfd1</code>、官方模型卡与 WorldArena 公开结果整理。
+        模型权重未在本项目下载，推理、训练和 benchmark 尚未本地复现。
+      </span>
+    </div>
+
+    <nav class="term-rail" aria-label="关键术语快速入口">
+      <button class="term-card" type="button" data-term-flow="evidence" data-term-node="officialIdentity" data-tone="cyan" aria-pressed="false">
+        <strong>Action-Conditioned Video World Model</strong>
+        <span>动作条件视频世界模型</span>
+        <em>根据历史画面与给定动作预测视觉未来</em>
+      </button>
+      <button class="term-card" type="button" data-term-flow="window" data-term-node="action-representation" data-tone="violet" aria-pressed="false">
+        <strong>Robot Action Trajectory</strong>
+        <span>机器人动作轨迹</span>
+        <em>描述一段时间内末端、关节与夹爪的变化</em>
+      </button>
+      <button class="term-card" type="button" data-term-flow="window" data-term-node="latent-condition" data-tone="cyan" aria-pressed="false">
+        <strong>Video Latent</strong>
+        <span>视频潜变量</span>
+        <em>VAE 压缩后的时空表示，承载历史条件与生成状态</em>
+      </button>
+      <button class="term-card" type="button" data-term-flow="injection" data-term-node="action-encoder" data-tone="violet" aria-pressed="false">
+        <strong>Action Encoder</strong>
+        <span>动作编码器</span>
+        <em>把低维动作映射到 Video DiT 可读取的条件表示</em>
+      </button>
+      <button class="term-card" type="button" data-term-flow="injection" data-term-node="timestep-modulation" data-tone="amber" aria-pressed="false">
+        <strong>AdaLN Modulation</strong>
+        <span>自适应层归一化调制</span>
+        <em>用动作条件改变各时空位置的 Transformer 调制参数</em>
+      </button>
+      <button class="term-card" type="button" data-term-flow="rollout" data-term-node="initial-buffer" data-tone="coral" aria-pressed="false">
+        <strong>Autoregressive Chunk Rollout</strong>
+        <span>自回归分块推演</span>
+        <em>逐段生成未来，并把新片段作为下一窗口历史</em>
+      </button>
+    </nav>
+
+    <section class="stage" id="flowStage" aria-labelledby="flow-heading" data-current-flow="window">
+      <h2 id="flow-heading" hidden>Boundless World Model 交互流程</h2>
+      <div class="flow-tabs" role="tablist" aria-label="四个流程视图">
+        <button class="flow-tab" id="tab-window" type="button" role="tab" aria-selected="true" aria-controls="panel-window" data-flow="window" style="--tab-color: var(--cyan)">
+          <small>VIEW 01 · 8 STEPS</small>
+          <strong>Generate One Window</strong>
+          <span>生成一个动作条件视频窗口</span>
+        </button>
+        <button class="flow-tab" id="tab-injection" type="button" role="tab" aria-selected="false" aria-controls="panel-injection" data-flow="injection" tabindex="-1" style="--tab-color: var(--violet)">
+          <small>VIEW 02 · DUAL PATH</small>
+          <strong>Inject Action</strong>
+          <span>动作如何进入 Video DiT</span>
+        </button>
+        <button class="flow-tab" id="tab-rollout" type="button" role="tab" aria-selected="false" aria-controls="panel-rollout" data-flow="rollout" tabindex="-1" style="--tab-color: var(--coral)">
+          <small>VIEW 03 · 8 STEPS</small>
+          <strong>Autoregressive Chunk Rollout</strong>
+          <span>从单窗口扩展到完整 episode</span>
+        </button>
+        <button class="flow-tab" id="tab-evidence" type="button" role="tab" aria-selected="false" aria-controls="panel-evidence" data-flow="evidence" tabindex="-1" style="--tab-color: var(--amber)">
+          <small>VIEW 04 · AUDIT</small>
+          <strong>Evidence &amp; System Boundary</strong>
+          <span>区分代码事实、官方主张与开放问题</span>
+        </button>
+      </div>
+
+      <div class="toolbar" aria-label="流程播放器工具栏">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Progressive Flow · 分步流程</span>
+          <button class="tool-button" id="prevStep" type="button" aria-label="上一步">← 上一步</button>
+          <button class="tool-button play-button" id="playPause" type="button" aria-label="播放流程">播放流程</button>
+          <button class="tool-button" id="nextStep" type="button" aria-label="下一步">下一步 →</button>
+          <span class="step-counter" id="stepCounter" aria-live="polite">01 / 08</span>
+        </div>
+        <div class="toolbar-group" role="group" aria-label="解释层级">
+          <span class="toolbar-label">Explanation · 解释层级</span>
+          <button class="tool-button" id="levelBeginner" type="button" data-layer="beginner" aria-pressed="true">初学模式</button>
+          <button class="tool-button" id="levelTechnical" type="button" data-layer="technical" aria-pressed="false">技术模式</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="canvas-wrap" id="flowCanvas" aria-label="可交互流程图区域">
+          <div class="flow-panel is-active" id="panel-window" role="tabpanel" aria-labelledby="tab-window" data-flow="window">
+            <div class="lane-kicker"><strong>INPUT → CONDITION → GENERATION → OUTPUT</strong><span>点击节点查看术语、输入、输出与证据</span></div>
+            <div class="flow-track" id="flowTrack-window" aria-label="生成一个视频窗口流程"></div>
+          </div>
+          <div class="flow-panel" id="panel-injection" role="tabpanel" aria-labelledby="tab-injection" data-flow="injection" hidden>
+            <div class="lane-kicker"><strong>ACTION CONTEXT + ACTION MODULATION</strong><span>两条动作支路在 Conditioned DiT Blocks 汇合</span></div>
+            <div class="flow-track" id="flowTrack-injection" aria-label="动作注入流程"></div>
+          </div>
+          <div class="flow-panel" id="panel-rollout" role="tabpanel" aria-labelledby="tab-rollout" data-flow="rollout" hidden>
+            <div class="lane-kicker"><strong>HISTORY 9 + FUTURE 48 = WINDOW 57</strong><span>生成片段进入下一窗口，误差可能随窗口累积</span></div>
+            <div class="flow-track" id="flowTrack-rollout" aria-label="自回归分块推演流程"></div>
+          </div>
+          <div class="flow-panel" id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" data-flow="evidence" hidden>
+            <div class="lane-kicker"><strong>CODE VERIFIED → MODEL CARD → OFFICIAL CLAIM → OPEN QUESTION</strong><span>证据级别逐项标注，避免扩大结论范围</span></div>
+            <div class="flow-track" id="flowTrack-evidence" aria-label="证据与系统边界流程"></div>
+          </div>
+          <noscript>
+            <p style="padding:2rem;color:#adbdcf">浏览器需要启用 JavaScript 才能播放流程。下方研究摘要、参数与来源仍可直接阅读。</p>
+          </noscript>
+        </div>
+
+        <aside class="detail-panel" id="detailPanel" aria-live="polite" style="--detail: var(--cyan)">
+          <div class="detail-topline">
+            <span class="detail-flow" id="detailFlow">Generate One Window</span>
+            <span class="evidence-level" id="detailEvidenceLevel">CODE VERIFIED</span>
+          </div>
+          <div class="detail-label" id="detailLabel">STEP 01 · BEGINNER VIEW</div>
+          <h2 id="detailTitle">Episode Window</h2>
+          <p class="detail-meaning" id="detailMeaning">轨迹窗口</p>
+          <p class="detail-summary" id="detailSummary">从 episode 元数据读取指定时间范围的视频帧与动作序列，为后续对齐和生成准备同一时间窗口的数据。</p>
+          <div class="io-grid">
+            <div class="io-item"><span>Input · 输入</span><strong id="detailInput">Episode metadata · 视频文件 · Parquet 数据</strong></div>
+            <div class="io-item"><span>Output · 输出</span><strong id="detailOutput">对齐前的视频帧与动作序列</strong></div>
+          </div>
+          <div class="role-box"><span>Role · 本环职责</span><strong id="detailRole">定位并读取同一 episode 的视觉与动作数据</strong></div>
+          <div class="detail-evidence">
+            <h3>Evidence · 证据说明</h3>
+            <p id="detailEvidence">固定提交的数据读取代码公开了 episode、帧范围、视频与动作记录的读取链。</p>
+            <a id="detailSource" href="https://github.com/boundless-large-model/boundless-world-model" target="_blank" rel="noreferrer">打开对应官方来源 ↗</a>
+            <div class="status-line"><span class="status-dot" id="detailStatusDot" aria-hidden="true"></span><span id="detailStatus">已在固定提交的公开代码中定位</span></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="content-stack">
+      <section class="learning-section" aria-labelledby="research-frame-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">RESEARCH FRAME</p><h2 id="research-frame-title">目的、输入、输出与系统边界</h2></div>
+          <p>先确认 BWM 在系统中承担的函数，再进入动作编码、扩散生成和长时推演细节。</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <span class="card-label">PURPOSE · 目的</span>
+            <h3>预演给定动作的视觉后果</h3>
+            <p>根据机器人历史画面与动作轨迹生成未来视频，为动作后果分析、数据生成和外部规划系统提供视觉模拟。</p>
+          </article>
+          <article class="card">
+            <span class="card-label">INPUT · 输入</span>
+            <h3>历史画面 + 动作序列</h3>
+            <p>公开推理配置使用 <code>eef_abs</code> 十四维动作。代码还声明关节／末端和绝对／增量等动作表示。</p>
+          </article>
+          <article class="card success">
+            <span class="card-label">OUTPUT · 输出</span>
+            <h3>Predicted Future Video</h3>
+            <p>当前公开管线输出预测未来视频。保存帧率属于视频写出参数，不能直接映射为机器人控制频率。</p>
+          </article>
+          <article class="card warning">
+            <span class="card-label">SYSTEM BOUNDARY · 边界</span>
+            <h3>No Action Output</h3>
+            <p>公开推理管线没有 Policy、Planner、Reward、Cost 或 Action Head。动作选择与真实控制需要外部组件。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="causal-chain-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">CAUSAL CHAIN</p><h2 id="causal-chain-title">动作如何改变生成结果</h2></div>
+          <p>同一历史画面配合不同动作序列时，动作条件改变 DiT 的上下文与调制参数，进而改变未来视频的生成分布。</p>
+        </div>
+        <div class="toolbar compact-toolbar" role="group" aria-label="系统边界显示方式">
+          <div class="toolbar-group">
+            <span class="toolbar-label">System View · 系统视图</span>
+            <button class="tool-button" type="button" data-boundary-mode="released" aria-pressed="true">Released Pipeline</button>
+            <button class="tool-button" type="button" data-boundary-mode="planning" aria-pressed="false">Possible Planning System</button>
+          </div>
+        </div>
+        <div class="boundary-chain" aria-label="动作到视频的因果链">
+          <div class="boundary-step"><strong>Robot Action</strong><span>机器人动作序列经过归一化、时间对齐与 Action Encoder。</span></div>
+          <div class="boundary-step"><strong>Conditioned Video DiT</strong><span>动作以 cross-attention context 和 AdaLN modulation 两条支路进入去噪计算。</span></div>
+          <div class="boundary-step"><strong>Future Video</strong><span>VAE 解码受动作影响的未来 latent，得到预测未来视频。</span></div>
+        </div>
+        <div class="card warning planning-extension" data-boundary-view="planning" hidden>
+          <span class="card-label">EXTERNAL PLANNING SYSTEM · 外部规划系统</span>
+          <h3>把 BWM 放入动作选择闭环</h3>
+          <p>
+            External Policy / Planner 提出候选动作序列 → BWM 为每条序列生成未来视频 →
+            External Reward / Cost / Safety Evaluator 评价结果 → Controller 执行被选动作 → 新观测进入下一轮。
+            该链条用于解释可能的系统集成方式，虚线外部组件不属于当前公开 BWM 推理仓库。
+          </p>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="rollout-inspector-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">ROLLOUT WINDOW INSPECTOR</p><h2 id="rollout-inspector-title">观察生成片段怎样进入下一窗口</h2></div>
+          <p>滑动窗口编号，查看首帧锚点、最近历史和新生成未来的职责变化。该交互解释代码流程，不表示实测性能。</p>
+        </div>
+        <div class="rollout-inspector">
+          <div class="rollout-control">
+            <label for="rolloutWindow">Window · 当前窗口 <strong id="rolloutWindowLabel">01</strong></label>
+            <input id="rolloutWindow" type="range" min="1" max="5" step="1" value="1">
+            <div class="rollout-stats" aria-live="polite">
+              <div><span>WINDOW PROFILE</span><strong>57 = 9 History + ≤48 Future</strong></div>
+              <div><span>BUFFER AFTER WINDOW</span><strong id="rolloutBufferCount">最多 49 帧</strong></div>
+              <div><span>ACCUMULATED DRIFT RISK</span><strong id="rolloutRisk">起始窗口 · 风险开始传播</strong></div>
+            </div>
+          </div>
+          <div class="rollout-visual" aria-label="分块自回归窗口示意">
+            <div class="rollout-segment anchor"><small>LONG-RANGE ANCHOR</small><strong>First Frame</strong><span>首帧保持场景锚点</span></div>
+            <div class="rollout-segment history"><small>RECENT HISTORY × 8</small><strong id="rolloutSource">Observed Frames</strong><span>为当前窗口提供局部运动连续性</span></div>
+            <div class="rollout-segment future"><small>NEW FUTURE ≤ 48</small><strong>Generated Frames</strong><span>追加到缓冲区，并进入下一窗口历史</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="parameter-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">PARAMETER PROVENANCE</p><h2 id="parameter-title">参数来源分层</h2></div>
+          <p>模型卡、当前推理配置、训练示例和快速开始环境代表不同证据口径。表格按来源并列，避免组合成一个虚构版本。</p>
+        </div>
+        <div class="toolbar" role="group" aria-label="参数来源快捷筛选" style="margin:-6px 0 14px;padding-left:0;padding-right:0">
+          <div class="toolbar-group">
+            <button class="tool-button" type="button" data-parameter-source="all" aria-pressed="true">全部来源</button>
+            <button class="tool-button" type="button" data-parameter-source="model-card" aria-pressed="false">Model Card</button>
+            <button class="tool-button" type="button" data-parameter-source="inference" aria-pressed="false">Public Inference</button>
+            <button class="tool-button" type="button" data-parameter-source="training" aria-pressed="false">Training Examples</button>
+            <button class="tool-button" type="button" data-parameter-source="environment" aria-pressed="false">Environment</button>
+          </div>
+        </div>
+        <div class="matrix-wrap">
+          <table>
+            <thead>
+              <tr><th>Source · 来源</th><th>Model Card</th><th>Public Inference</th><th>Training Examples</th><th>Quick Start Environment</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>定位</td><td>官方发布模型字段</td><td>当前公开推理配置</td><td>仓库训练配置示例</td><td>官方安装与依赖说明</td></tr>
+              <tr><td>Base / Architecture</td><td><code>Wan2.2-TI2V-5B</code><br>Trainable DiT + Action Encoder</td><td>Wan2.2 action pipeline</td><td><code>dit, action_encoder</code> 可训练</td><td>DiffSynth 2.0.11</td></tr>
+              <tr><td>Resolution</td><td><code>480 × 640</code></td><td><code>672 × 896</code></td><td><code>288 × 384</code></td><td>由所选配置决定</td></tr>
+              <tr><td>Frames / History</td><td><code>81</code> frames</td><td><code>57 / 9</code></td><td><code>81 / 1</code></td><td>—</td></tr>
+              <tr><td>Action</td><td>Robot action trajectories</td><td><code>eef_abs · 14D · adaln</code></td><td><code>eef_delta · 14D</code></td><td>—</td></tr>
+              <tr><td>Optimization / Sampling</td><td>—</td><td><code>50</code> denoising steps<br><code>CFG 1.0 · bf16 · seed 42</code></td><td><code>lr 5e-5 · 10 epochs</code><br><code>batch 1 · accum 8 · wd 0.01</code></td><td>PyTorch 2.8.0 + CUDA 12.8 wheels</td></tr>
+              <tr><td>Released Asset</td><td><code>step-12000.safetensors</code><br>约 10.1 GB</td><td>Saved video <code>24 FPS</code></td><td>Gradient checkpointing enabled</td><td>Python 3.10.20<br>torchvision 0.23.0 · torchaudio 2.8.0</td></tr>
+              <tr><td>Evidence Badge</td><td>MODEL CARD</td><td>CODE VERIFIED</td><td>CODE FILES PRESENT</td><td>OFFICIAL README</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="training-status-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">RELEASE AUDIT</p><h2 id="training-status-title">训练开放状态</h2></div>
+          <p>仓库已出现训练入口与配置；文档、入口签名和端到端复现仍存在未闭合环节，因此页面保持“文件存在、运行未通过”的审慎状态。</p>
+        </div>
+        <div class="card-grid">
+          <article class="card warning">
+            <span class="card-label">README TODO</span>
+            <h3>训练发布仍列为待办</h3>
+            <p>固定提交的 README 仍包含 <code>Release training code</code>。官方文档尚未宣布完整训练包已经闭环。</p>
+          </article>
+          <article class="card">
+            <span class="card-label">FILES PRESENT</span>
+            <h3>训练入口和配置已出现</h3>
+            <p>仓库包含 <code>scripts/train.py</code>、AdaLN／Noise 训练配置以及数据路径相关实现，可用于静态审计。</p>
+          </article>
+          <article class="card warning">
+            <span class="card-label">ENTRYPOINT CHECK</span>
+            <h3>当前函数参数存在不一致</h3>
+            <p><code>scripts/train.py</code> 向 pipeline builder 传入 <code>args</code>；当前 builder 签名未接收该参数。训练入口需要官方修订或本地补丁后再做运行验证。</p>
+          </article>
+          <article class="card warning">
+            <span class="card-label">LOCAL STATUS</span>
+            <h3>尚未执行训练复现</h3>
+            <p>本项目没有下载约 10.1 GB 检查点，也没有准备训练数据、估算完整资源预算或重跑 benchmark。</p>
+          </article>
+        </div>
+        <div class="toolbar compact-toolbar" role="group" aria-label="动作注入模式检查">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Action Mode · 动作注入模式</span>
+            <button class="tool-button" type="button" data-action-mode="all" aria-pressed="true">All Modes</button>
+            <button class="tool-button" type="button" data-action-mode="adaln" aria-pressed="false">adaln</button>
+            <button class="tool-button" type="button" data-action-mode="noise" aria-pressed="false">noise</button>
+            <button class="tool-button" type="button" data-action-mode="none" aria-pressed="false">none</button>
+          </div>
+          <p class="mode-note" id="actionModeNote" aria-live="polite">默认展示三种声明模式；当前公开推理链仅完成 adaln 的代码闭环核验。</p>
+        </div>
+        <div class="matrix-wrap" style="margin-top:14px">
+          <table>
+            <thead><tr><th>Action Mode</th><th>配置层含义</th><th>当前可验证状态</th><th>页面结论</th></tr></thead>
+            <tbody>
+              <tr data-action-mode-row="adaln"><td><code>adaln</code></td><td>动作上下文 + 时序调制</td><td>公开推理配置采用；当前 action model function 可见两条动作条件链</td><td>PUBLIC INFERENCE PATH</td></tr>
+              <tr data-action-mode-row="noise"><td><code>noise</code></td><td>解析器描述为逐帧动作条件</td><td>仓库存在对应训练配置；当前 Wan2.2 推理函数没有形成独立 noise 分支</td><td>DECLARED · NEEDS RUNTIME CHECK</td></tr>
+              <tr data-action-mode-row="none"><td><code>none</code></td><td>解析器允许关闭动作条件</td><td>当前模型函数要求两类动作 embedding；action-free 运行链未闭合</td><td>DECLARED · NOT VERIFIED</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="worldarena-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">WORLDARENA EVIDENCE</p><h2 id="worldarena-title">公开结果与解释边界</h2></div>
+          <p>WorldArena 同时考察感知质量与功能一致性。页面记录公开结果文件，并保留模型名称、赛道和检查点对应关系的不确定性。</p>
+        </div>
+        <div class="toolbar" role="group" aria-label="证据筛选" style="margin:-6px 0 14px;padding-left:0;padding-right:0">
+          <div class="toolbar-group">
+            <button class="tool-button" type="button" data-evidence-filter="all" aria-pressed="true">All Evidence</button>
+            <button class="tool-button" type="button" data-evidence-filter="code" aria-pressed="false">Code Verified</button>
+            <button class="tool-button" type="button" data-evidence-filter="claim" aria-pressed="false">Official Claims</button>
+            <button class="tool-button" type="button" data-evidence-filter="open" aria-pressed="false">Open Questions</button>
+          </div>
+        </div>
+        <div class="card-grid">
+          <article class="card success" data-evidence-kind="code">
+            <span class="card-label">BENCHMARK SOURCE</span>
+            <h3>感知与功能双维度</h3>
+            <p>WorldArena 官方仓库将指标分为 perceptual 与 functional 两组；Clean-50 为每个任务准备 40 条训练轨迹与 10 条测试轨迹。</p>
+          </article>
+          <article class="card" data-evidence-kind="claim">
+            <span class="card-label">PUBLIC RESULT FILE</span>
+            <h3><code>BLM.json</code> 公开记录</h3>
+            <p>公开文件报告 Interaction <code>0.7812</code>、Trajectory <code>0.5979</code>、JEPA Similarity <code>0.9849</code> 等指标。数值归属该结果文件命名对象。</p>
+          </article>
+          <article class="card" data-evidence-kind="claim">
+            <span class="card-label">OFFICIAL CLAIM</span>
+            <h3>项目页展示操作案例</h3>
+            <p>官方 README 展示多物体重排、铰链交互、精细接触、双臂协作和长时放置案例，并报告 BLM 与 BWM-Fast 的榜单主张。</p>
+          </article>
+          <article class="card warning" data-evidence-kind="open">
+            <span class="card-label">OPEN QUESTION</span>
+            <h3>公开检查点对应关系待确认</h3>
+            <p><code>BLM</code>、<code>BWM-Fast</code> 与公开 <code>step-12000.safetensors</code> 的赛道和版本对应关系尚未通过技术报告或本地复现闭合。</p>
+          </article>
+        </div>
+        <div class="card warning" style="margin-top:14px" data-evidence-kind="open">
+          <span class="card-label">INTERPRETATION LIMIT · 解释限制</span>
+          <h3>视觉与交互指标提供重要证据，物理规律结论仍需更多验证</h3>
+          <p>
+            生成视频的视觉一致性、轨迹一致性和交互评分可以支持动作后果预测能力的评估。
+            完整物理规律学习、真机闭环稳定性、长时 drift 消融和安全控制效果仍需技术报告、受控实验与独立复现。
+          </p>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="conclusion-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">RESEARCH CONCLUSION</p><h2 id="conclusion-title">目的、方法、效果与边界</h2></div>
+          <p>按科研调研框架收束本页，方便汇报、复核与后续实验设计。</p>
+        </div>
+        <div class="card-grid">
+          <article class="card"><span class="card-label">01 · PURPOSE</span><h3>目的</h3><p>根据历史画面与给定动作轨迹生成未来视频，支持动作后果预演、数据生成和外部规划。</p></article>
+          <article class="card"><span class="card-label">02 · METHOD</span><h3>方法</h3><p>动作编码为 context 与 modulation；历史帧写入 VAE latent；Video DiT 去噪生成未来 latent；VAE 解码并通过分块 rollout 扩展时长。</p></article>
+          <article class="card success"><span class="card-label">03 · EVIDENCE</span><h3>当前效果证据</h3><p>官方项目公开动作条件视频推理代码、检查点入口、定性案例与 WorldArena 结果；本项目已完成公开主链静态审计。</p></article>
+          <article class="card warning"><span class="card-label">04 · BOUNDARY</span><h3>局限与开放问题</h3><p>技术报告、训练闭环、模式消融、长时稳定性、检查点对应关系与本地 benchmark 仍需补齐；动作选择与安全控制属于外部系统职责。</p></article>
+        </div>
+      </section>
+
+      <section class="learning-section" aria-labelledby="sources-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">PRIMARY SOURCES</p><h2 id="sources-title">一手来源</h2></div>
+          <p>页面优先引用官方仓库、官方模型卡、基准仓库与基座模型页。访问结果需结合页面日期和固定提交核对。</p>
+        </div>
+        <div class="source-grid">
+          <article class="card">
+            <span class="card-label">OFFICIAL REPOSITORY</span>
+            <h3>Boundless World Model</h3>
+            <p>模型定义、推理代码、配置、演示与发布状态。静态审计固定在提交 <code>44acfd1</code>。</p>
+            <div class="source-links"><a href="https://github.com/boundless-large-model/boundless-world-model/tree/44acfd1b06f35f365f02f7bb2fc5da6beafcd6bc" target="_blank" rel="noreferrer">固定代码 ↗</a></div>
+          </article>
+          <article class="card">
+            <span class="card-label">OFFICIAL MODEL CARD</span>
+            <h3>BLM-Lab / Boundless-World-Model</h3>
+            <p>基座模型、分辨率、帧数、控制信号、模型结构摘要和检查点文件信息。</p>
+            <div class="source-links"><a href="https://huggingface.co/BLM-Lab/Boundless-World-Model" target="_blank" rel="noreferrer">Hugging Face ↗</a></div>
+          </article>
+          <article class="card">
+            <span class="card-label">BENCHMARK REPOSITORY</span>
+            <h3>WorldArena</h3>
+            <p>机器人视频世界模型的公开评估框架、指标定义、任务数据和结果文件。</p>
+            <div class="source-links"><a href="https://github.com/tsinghua-fib-lab/WorldArena" target="_blank" rel="noreferrer">Repository ↗</a><a href="https://huggingface.co/spaces/WorldArena/WorldArena" target="_blank" rel="noreferrer">Leaderboard ↗</a></div>
+          </article>
+          <article class="card">
+            <span class="card-label">BASE MODEL</span>
+            <h3>Wan2.2-TI2V-5B</h3>
+            <p>BWM 采用的视频扩散基座。代码许可证与模型权重、基座模型使用条件需要分别核对。</p>
+            <div class="source-links"><a href="https://www.modelscope.cn/models/Wan-AI/Wan2.2-TI2V-5B" target="_blank" rel="noreferrer">ModelScope ↗</a></div>
+          </article>
+        </div>
+      </section>
+
+      <nav class="route-nav" aria-label="路线页面导航">
+        <a class="route-card" href="kairos-route.html"><small>PREVIOUS ROUTE</small><strong>Kairos 路线总览</strong><span>回看生成式 Physical AI 世界模型栈。</span></a>
+        <a class="route-card" href="kairos-flow.html"><small>PREVIOUS TECHNICAL PAGE</small><strong>Kairos 技术流程</strong><span>理解多模态世界建模与 World-Action 推理。</span></a>
+        <a class="route-card" href="#page-title" aria-current="page"><small>CURRENT</small><strong>Boundless World Model</strong><span>动作条件视频生成与分块自回归推演。</span></a>
+        <a class="route-card" href="model-comparison.html"><small>NEXT ROUTE</small><strong>四路线统一比较</strong><span>用同一机器人任务比较 JEPA、Dreamer、Kairos 与 Boundless。</span></a>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>

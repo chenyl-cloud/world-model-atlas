@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I-JEPA 交互流程原型 · World Model Atlas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --bg-deep: #030811;
+      --surface: rgba(13, 27, 42, .82);
+      --surface-strong: #13253a;
+      --surface-soft: rgba(255, 255, 255, .035);
+      --text: #edf5ff;
+      --muted: #adbdd1;
+      --faint: #718198;
+      --line: rgba(177, 205, 236, .15);
+      --line-strong: rgba(177, 205, 236, .28);
+      --cyan: #58d6ff;
+      --violet: #9b7bff;
+      --mint: #46e6a8;
+      --amber: #ffc85c;
+      --coral: #ff7a8a;
+      --focus: #ffe08a;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      font-family: Inter, "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(88, 214, 255, .12), transparent 34%),
+        radial-gradient(circle at 90% 30%, rgba(155, 123, 255, .08), transparent 28%),
+        linear-gradient(180deg, var(--bg-deep), var(--bg));
+    }
+
+    button, a { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .page-shell { min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 64px;
+      padding: 0 30px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      background: rgba(3, 8, 17, .78);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: inherit; font-weight: 650; letter-spacing: -.02em; text-decoration: none; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(88,214,255,.95), rgba(155,123,255,.9));
+      box-shadow: 0 0 30px rgba(88,214,255,.24), inset 0 0 0 1px rgba(255,255,255,.38);
+    }
+    .top-meta { display: flex; gap: 8px; color: var(--muted); font-size: 13px; }
+    .top-meta span { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.025); }
+
+    main { width: min(1600px, calc(100% - 40px)); margin: 0 auto; padding: 66px 0 80px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 36px; margin-bottom: 38px; }
+    .eyebrow { margin: 0 0 15px; color: var(--cyan); font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; max-width: 880px; font-size: clamp(42px, 6vw, 82px); line-height: .98; letter-spacing: -.055em; font-weight: 720; }
+    .title-line { display: block; white-space: nowrap; }
+    .hero p { max-width: 760px; margin: 22px 0 0; color: var(--muted); font-size: clamp(16px, 1.6vw, 19px); line-height: 1.7; }
+    .hero-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .link-chip {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px;
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.035);
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .link-chip:hover { border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+
+    .term-rail {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px;
+      margin: -12px 0 24px;
+    }
+    .term-chip {
+      --term-color: var(--cyan);
+      display: grid; gap: 5px; min-height: 74px; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 14px;
+      background: rgba(255,255,255,.025); color: var(--muted); text-align: left; cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .term-chip:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--term-color), transparent 58%); background: color-mix(in srgb, var(--term-color), transparent 92%); }
+    .term-chip.is-active { border-color: color-mix(in srgb, var(--term-color), transparent 34%); background: color-mix(in srgb, var(--term-color), transparent 88%); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+    .term-chip strong { color: var(--term-color); font: 650 13px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .term-chip span { font-size: 11px; line-height: 1.35; }
+    .term-chip[data-tone="violet"] { --term-color: var(--violet); }
+    .term-chip[data-tone="mint"] { --term-color: var(--mint); }
+    .term-chip[data-tone="amber"] { --term-color: var(--amber); }
+    .term-chip[data-tone="coral"] { --term-color: var(--coral); }
+
+    .stage {
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 28px;
+      background:
+        linear-gradient(rgba(255,255,255,.026), rgba(255,255,255,.014)),
+        radial-gradient(circle at 36% 30%, rgba(88,214,255,.08), transparent 30%),
+        rgba(5, 13, 24, .9);
+      box-shadow: 0 35px 120px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.055);
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+      min-height: 66px; padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .toolbar-label { margin-right: 4px; color: var(--faint); font-size: 12px; }
+    .tool-button {
+      min-height: 34px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px;
+      background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tool-button:hover { color: var(--text); background: rgba(255,255,255,.045); }
+    .tool-button[aria-pressed="true"] { color: var(--text); border-color: rgba(155,123,255,.32); background: rgba(155,123,255,.13); }
+    .play-button { color: #04131b; background: var(--cyan); border-color: rgba(255,255,255,.26); }
+    .play-button:hover { color: #04131b; background: #80e1ff; }
+    .step-counter { min-width: 72px; color: var(--muted); text-align: center; font: 500 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 390px; min-height: 680px; }
+    .canvas-wrap { position: relative; overflow: hidden; min-width: 0; border-right: 1px solid rgba(255,255,255,.07); }
+    .canvas-wrap::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+      background-image:
+        linear-gradient(rgba(160,190,222,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(160,190,222,.08) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black, transparent 86%);
+    }
+    .canvas { position: relative; display: block; width: 100%; height: 680px; }
+    .mobile-flow { display: none; }
+    .canvas text { user-select: none; }
+    .node { cursor: pointer; opacity: .48; filter: saturate(.6); transition: opacity .35s ease, filter .35s ease, transform .35s ease; transform-box: fill-box; transform-origin: center; }
+    .node.is-past { opacity: .82; filter: saturate(.9); }
+    .node.is-active { opacity: 1; filter: saturate(1.15) drop-shadow(0 0 16px rgba(88,214,255,.18)); transform: translateY(-3px); }
+    .node-card { fill: rgba(14, 31, 48, .94); stroke: rgba(189, 216, 244, .18); stroke-width: 1.2; }
+    .node.is-active .node-card { stroke: rgba(88,214,255,.68); stroke-width: 1.8; }
+    .node-title { fill: var(--text); font-size: 16px; font-weight: 650; }
+    .term-cyan { fill: var(--cyan); }
+    .term-violet { fill: var(--violet); }
+    .term-mint { fill: var(--mint); }
+    .term-amber { fill: var(--amber); }
+    .term-coral { fill: var(--coral); }
+    .node-sub { fill: var(--muted); font-size: 12px; }
+    .node-meaning { fill: #d6e3f2; font-size: 11px; font-weight: 620; }
+    .node-role { fill: var(--muted); font-size: 10px; }
+    .node-kicker { fill: var(--faint); font-size: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+    .port { fill: #07111f; stroke-width: 2; }
+    .port-cyan { stroke: var(--cyan); }
+    .port-violet { stroke: var(--violet); }
+    .port-mint { stroke: var(--mint); }
+    .port-amber { stroke: var(--amber); }
+    .port-coral { stroke: var(--coral); }
+
+    .edge { fill: none; stroke: rgba(149,173,202,.2); stroke-width: 2; opacity: .35; transition: stroke .3s ease, opacity .3s ease; }
+    .edge.is-past { opacity: .62; }
+    .edge.is-active { opacity: 1; stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: 8 10; animation: edge-flow 1.1s linear infinite; filter: drop-shadow(0 0 6px rgba(88,214,255,.38)); }
+    .edge.target.is-active { stroke: var(--mint); filter: drop-shadow(0 0 6px rgba(70,230,168,.32)); }
+    .edge.loss.is-active { stroke: var(--violet); stroke-dasharray: 5 8; filter: drop-shadow(0 0 6px rgba(155,123,255,.35)); }
+    .edge.ema { stroke-dasharray: 3 8; }
+    .edge-label { fill: var(--faint); font-size: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @keyframes edge-flow { to { stroke-dashoffset: -36; } }
+
+    .image-tile { fill: url(#sampleGradient); }
+    .patch-grid { stroke: rgba(237,245,255,.16); stroke-width: .8; }
+    .mask-target { fill: rgba(70,230,168,.16); stroke: var(--mint); stroke-width: 1.5; }
+    .mask-context { fill: rgba(88,214,255,.08); stroke: var(--cyan); stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .token { fill: rgba(155,123,255,.28); stroke: rgba(155,123,255,.65); stroke-width: 1; }
+    .target-token { fill: rgba(70,230,168,.18); stroke: rgba(70,230,168,.72); stroke-width: 1; }
+    .pred-token { fill: rgba(255,122,138,.17); stroke: rgba(255,122,138,.75); stroke-width: 1; }
+
+    .detail-panel { min-width: 0; padding: 30px 28px; background: rgba(8, 19, 32, .76); }
+    .detail-label { color: var(--cyan); font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .detail-panel h2 { margin: 12px 0 10px; font-size: 28px; line-height: 1.12; letter-spacing: -.03em; }
+    .detail-summary { min-height: 86px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.72; }
+    .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0; }
+    .io-item { padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.025); }
+    .io-item span { display: block; color: var(--faint); font-size: 11px; margin-bottom: 6px; }
+    .io-item strong { display: block; color: var(--text); font-size: 13px; line-height: 1.45; }
+    .evidence { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08); }
+    .evidence-title { margin: 0 0 12px; font-size: 13px; font-weight: 650; }
+    .evidence p { margin: 0 0 13px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .evidence a { color: var(--cyan); text-decoration: none; font-size: 13px; }
+    .evidence a:hover { text-decoration: underline; }
+    .status-line { display: flex; align-items: center; gap: 8px; margin-top: 22px; color: var(--faint); font-size: 12px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgba(70,230,168,.5); }
+
+    .step-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.06); }
+    .step-button { position: relative; min-height: 88px; padding: 16px; border: 0; background: #091522; color: var(--faint); text-align: left; cursor: pointer; }
+    .step-button:hover { background: #0d1b2b; color: var(--muted); }
+    .step-button.is-active { background: linear-gradient(180deg, rgba(88,214,255,.12), #0d1b2b); color: var(--text); }
+    .step-button.is-active::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cyan); box-shadow: 0 0 14px rgba(88,214,255,.48); }
+    .step-index { display: block; margin-bottom: 8px; font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .step-name { display: block; font-size: 12px; font-weight: 650; line-height: 1.35; }
+
+    .caption { display: flex; justify-content: space-between; gap: 22px; margin: 20px 4px 0; color: var(--faint); font-size: 12px; line-height: 1.6; }
+    .caption strong { color: var(--muted); font-weight: 600; }
+
+    .content-stack { display: grid; gap: 24px; margin-top: 70px; }
+    .learning-section {
+      padding: 30px; border: 1px solid rgba(255,255,255,.085); border-radius: 24px;
+      background: linear-gradient(145deg, rgba(19,37,58,.7), rgba(8,19,32,.76));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+    }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .section-kicker { margin: 0 0 8px; color: var(--cyan); font: 600 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .section-heading h2 { margin: 0; font-size: clamp(25px, 3vw, 36px); line-height: 1.15; letter-spacing: -.035em; }
+    .section-heading > p { max-width: 570px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .insight-grid, .parameter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .insight-card, .parameter-card, .boundary-card {
+      position: relative; overflow: hidden; min-width: 0; padding: 21px;
+      border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.026);
+    }
+    .insight-card::before, .parameter-card::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--card-color, var(--cyan));
+    }
+    .card-number { color: var(--card-color, var(--cyan)); font: 600 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .insight-card h3, .parameter-card h3, .boundary-card h3 { margin: 12px 0 8px; font-size: 17px; line-height: 1.35; }
+    .insight-card p, .parameter-card p, .boundary-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.68; }
+    .insight-card:nth-child(2), .parameter-card:nth-child(2) { --card-color: var(--violet); }
+    .insight-card:nth-child(3), .parameter-card:nth-child(3) { --card-color: var(--mint); }
+    .parameter-grid { grid-template-columns: repeat(4, 1fr); }
+    .parameter-value { display: block; margin: 9px 0 7px; color: var(--card-color, var(--cyan)); font: 680 clamp(24px, 3vw, 38px)/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.05em; }
+    .parameter-card:nth-child(4) { --card-color: var(--amber); }
+    .compare-grid { display: grid; grid-template-columns: 1fr 64px 1fr; align-items: stretch; gap: 12px; }
+    .phase-card { padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.025); }
+    .phase-label { display: inline-flex; padding: 6px 9px; border-radius: 999px; color: var(--cyan); background: rgba(88,214,255,.09); font: 650 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .phase-card.use .phase-label { color: var(--mint); background: rgba(70,230,168,.09); }
+    .phase-card h3 { margin: 18px 0 10px; font-size: 21px; }
+    .phase-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .phase-flow { display: flex; align-items: center; justify-content: center; color: var(--faint); font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .phase-list { display: grid; gap: 8px; margin-top: 18px; }
+    .phase-list span { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
+    .phase-list span::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+    .phase-card.use .phase-list span::before { background: var(--mint); }
+    .boundaries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .boundary-card.supported { border-color: rgba(70,230,168,.24); background: rgba(70,230,168,.035); }
+    .boundary-card.unsupported { border-color: rgba(255,200,92,.22); background: rgba(255,200,92,.03); }
+    .boundary-card.supported h3 { color: var(--mint); }
+    .boundary-card.unsupported h3 { color: var(--amber); }
+    .boundary-list { display: grid; gap: 10px; margin-top: 16px; }
+    .boundary-list > span { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .boundary-list > span > span { display: block; min-width: 0; writing-mode: horizontal-tb; word-break: normal; overflow-wrap: break-word; }
+    .boundary-list b { color: inherit; font-weight: 700; }
+    .route-map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+    .route-stop { position: relative; min-width: 0; padding: 22px 20px 18px; border-top: 1px solid var(--line-strong); }
+    .route-stop::before { content: ""; position: absolute; top: -6px; left: 20px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface-strong); border: 2px solid var(--faint); }
+    .route-stop.current { background: linear-gradient(180deg, rgba(155,123,255,.11), transparent); }
+    .route-stop.current::before { background: var(--violet); border-color: var(--violet); box-shadow: 0 0 16px rgba(155,123,255,.55); }
+    .route-stop small { color: var(--faint); font: 600 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .route-stop h3 { margin: 9px 0 7px; font-size: 16px; }
+    .route-stop.current h3 { color: var(--violet); }
+    .route-stop p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .section-footnote { margin: 18px 0 0; color: var(--faint); font-size: 12px; line-height: 1.6; }
+
+    .use-mode .train-only { opacity: .1 !important; pointer-events: none; }
+    .use-mode .use-callout { opacity: 1; }
+    .use-callout { opacity: 0; transition: opacity .3s ease; }
+
+    @media (max-width: 1160px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-links { justify-content: flex-start; }
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-wrap { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+      .detail-panel { min-height: 360px; }
+      .step-strip { grid-template-columns: repeat(3, 1fr); }
+      .term-rail { grid-template-columns: repeat(3, 1fr); }
+      .parameter-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 16px; }
+      .top-meta { display: none; }
+      main { width: min(100% - 24px, 1600px); padding-top: 40px; }
+      h1 { font-size: 36px; line-height: 1.02; }
+      .toolbar { align-items: flex-start; }
+      .workspace { min-height: 0; }
+      .canvas-wrap { overflow: visible; padding: 18px; }
+      .canvas { display: none; }
+      .mobile-flow { display: grid; gap: 12px; }
+      .mobile-card {
+        position: relative; width: 100%; padding: 17px 17px 16px; border: 1px solid var(--line);
+        border-radius: 15px; background: rgba(13,27,42,.82); color: var(--muted); text-align: left;
+        opacity: .56; transition: opacity .25s ease, border-color .25s ease, background .25s ease;
+      }
+      .mobile-card::after {
+        content: "↓"; position: absolute; left: 50%; bottom: -19px; z-index: 2; color: var(--faint);
+        transform: translateX(-50%); font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .mobile-card:last-child::after { display: none; }
+      .mobile-card.is-past { opacity: .82; }
+      .mobile-card.is-active { opacity: 1; color: var(--text); border-color: rgba(88,214,255,.62); background: rgba(88,214,255,.08); }
+      .mobile-card small { display: block; margin-bottom: 7px; color: var(--faint); font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+      .mobile-card strong { display: block; font-size: 15px; }
+      .mobile-card span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+      .mobile-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+      .mobile-branches .mobile-card::after { display: none; }
+      .mobile-flow .train-only { transition: opacity .25s ease; }
+      .detail-panel { padding: 24px 20px; }
+      .step-strip { grid-template-columns: 1fr 1fr; }
+      .step-button { min-height: 76px; }
+      .caption { flex-direction: column; }
+      .term-rail { grid-template-columns: 1fr 1fr; margin-top: 0; }
+      .term-chip { min-height: 66px; }
+      .learning-section { padding: 22px 18px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .insight-grid, .parameter-grid, .compare-grid, .boundaries { grid-template-columns: 1fr; }
+      .phase-flow { min-height: 42px; transform: rotate(90deg); }
+      .route-map { grid-template-columns: 1fr; padding-left: 12px; }
+      .route-stop { border-top: 0; border-left: 1px solid var(--line-strong); }
+      .route-stop::before { top: 25px; left: -6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell" id="app">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span>World Model Atlas</a>
+      <div class="top-meta"><span>JEPA 路线</span><span>I-JEPA · ICCV 2023</span><span>证据已核验</span></div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Image-based Joint-Embedding Predictive Architecture</p>
+          <h1 id="page-title"><span class="title-line">从可见上下文，</span><span class="title-line">预测缺失区域的表征。</span></h1>
+          <p>I-JEPA 在抽象表征空间学习图像结构。<strong>Context Encoder</strong> 读取可见区域，<strong>Predictor</strong> 估计被遮挡区域的表征，训练目标由 <strong>Target Encoder</strong> 提供。</p>
+        </div>
+        <div class="hero-links">
+          <a class="link-chip" href="https://arxiv.org/abs/2301.08243" target="_blank" rel="noreferrer">论文 ↗</a>
+          <a class="link-chip" href="https://github.com/facebookresearch/ijepa" target="_blank" rel="noreferrer">官方仓库 ↗</a>
+        </div>
+      </section>
+
+      <nav class="term-rail" aria-label="I-JEPA 重点术语">
+        <button class="term-chip" type="button" data-term-node="contextEncoder" data-tone="cyan"><strong>Context</strong><span>模型可访问的输入区域</span></button>
+        <button class="term-chip" type="button" data-term-node="targetEncoder" data-tone="mint"><strong>Target</strong><span>训练阶段的预测目标</span></button>
+        <button class="term-chip" type="button" data-term-node="prediction" data-tone="violet"><strong>Embedding</strong><span>编码后的抽象图像特征</span></button>
+        <button class="term-chip" type="button" data-term-node="predictor" data-tone="coral"><strong>Predictor</strong><span>由上下文估计目标表征</span></button>
+        <button class="term-chip" type="button" data-term-node="targetEncoder" data-tone="amber"><strong>EMA</strong><span>平滑同步目标网络参数</span></button>
+        <button class="term-chip" type="button" data-term-node="loss" data-tone="violet"><strong>L2 Loss</strong><span>度量两组表征的差异</span></button>
+      </nav>
+
+      <section class="stage" id="flowStage" aria-label="I-JEPA 交互流程图">
+        <div class="toolbar">
+          <div class="toolbar-group" aria-label="播放控制">
+            <button class="tool-button" id="prevStep" type="button">上一步</button>
+            <button class="tool-button play-button" id="playPause" type="button">播放流程</button>
+            <button class="tool-button" id="nextStep" type="button">下一步</button>
+            <span class="step-counter" id="stepCounter">01 / 06</span>
+          </div>
+          <div class="toolbar-group" aria-label="视图控制">
+            <span class="toolbar-label">层级</span>
+            <button class="tool-button view-toggle" type="button" data-view="beginner" aria-pressed="true">初学</button>
+            <button class="tool-button view-toggle" type="button" data-view="technical" aria-pressed="false">技术</button>
+            <span class="toolbar-label">阶段</span>
+            <button class="tool-button mode-toggle" type="button" data-mode="train" aria-pressed="true">训练</button>
+            <button class="tool-button mode-toggle" type="button" data-mode="use" aria-pressed="false">表征使用</button>
+          </div>
+        </div>
+
+        <div class="workspace" id="workspace">
+          <div class="canvas-wrap">
+            <svg class="canvas" viewBox="0 0 1400 680" role="img" aria-labelledby="flow-title flow-desc">
+              <title id="flow-title">I-JEPA 训练流程</title>
+              <desc id="flow-desc">一张图像被划分为可见上下文和目标区域。上下文编码器产生表征，预测器根据目标位置预测目标表征，并与目标编码器产生的目标表征计算损失。</desc>
+              <defs>
+                <linearGradient id="sampleGradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#163c59"/>
+                  <stop offset=".5" stop-color="#24567a"/>
+                  <stop offset="1" stop-color="#2f2968"/>
+                </linearGradient>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M0 0L8 4L0 8Z" fill="context-stroke"/>
+                </marker>
+              </defs>
+
+              <path class="edge" data-edge-step="2" d="M248 320 C278 320 280 320 306 320" marker-end="url(#arrow)"/>
+              <path class="edge" data-edge-step="3" d="M506 278 C548 250 548 206 584 192" marker-end="url(#arrow)"/>
+              <path class="edge target train-only" data-edge-step="3" d="M505 378 C552 408 548 478 584 495" marker-end="url(#arrow)"/>
+              <path class="edge" data-edge-step="4" d="M778 190 C834 190 818 286 856 286" marker-end="url(#arrow)"/>
+              <path class="edge" data-edge-step="4" d="M745 270 C745 310 820 314 856 314" marker-end="url(#arrow)"/>
+              <path class="edge" data-edge-step="5" d="M1058 286 C1100 270 1100 236 1130 236" marker-end="url(#arrow)"/>
+              <path class="edge target train-only" data-edge-step="5" d="M778 500 C918 500 1000 500 1130 500" marker-end="url(#arrow)"/>
+              <path class="edge loss train-only" data-edge-step="6" d="M1240 298 C1240 309 1240 316 1240 325" marker-end="url(#arrow)"/>
+              <path class="edge loss train-only" data-edge-step="6" d="M1240 442 C1240 423 1240 410 1240 395" marker-end="url(#arrow)"/>
+              <path class="edge ema train-only technical-only" data-edge-step="6" d="M680 272 C680 320 680 386 680 430" marker-end="url(#arrow)"/>
+              <text class="edge-label technical-only" x="692" y="356">EMA parameters</text>
+              <text class="edge-label" x="793" y="178">context representation</text>
+              <text class="edge-label technical-only" x="775" y="331">position tokens</text>
+
+              <g class="node" data-step="1" data-node="image" role="button" tabindex="0" aria-label="完整图像输入">
+                <rect class="node-card" x="38" y="190" width="210" height="260" rx="18"/>
+                <rect class="image-tile" x="56" y="240" width="174" height="150" rx="13"/>
+                <circle cx="101" cy="280" r="24" fill="rgba(255,200,92,.45)"/>
+                <path d="M73 372 C102 325 125 342 150 303 C172 269 195 300 221 253 L230 390 L56 390Z" fill="rgba(70,230,168,.24)"/>
+                <text class="node-kicker" x="58" y="222">INPUT · IMAGE</text>
+                <text class="node-title term-cyan" x="58" y="418">Input Image · y</text>
+                <text class="node-meaning" x="58" y="438">输入图像 · 完整视觉观测</text>
+                <circle class="port port-cyan" cx="248" cy="320" r="5"/>
+              </g>
+
+              <g class="node" data-step="2" data-node="mask" role="button" tabindex="0" aria-label="上下文与目标区域采样">
+                <rect class="node-card" x="306" y="190" width="200" height="260" rx="18"/>
+                <rect class="image-tile" x="324" y="240" width="164" height="150" rx="13" opacity=".72"/>
+                <g class="patch-grid">
+                  <path d="M365 240V390M406 240V390M447 240V390M324 278H488M324 315H488M324 352H488"/>
+                </g>
+                <rect class="mask-context" x="334" y="249" width="144" height="132" rx="9"/>
+                <rect class="mask-target" x="407" y="250" width="62" height="48" rx="7"/>
+                <rect class="mask-target" x="338" y="319" width="55" height="52" rx="7"/>
+                <text class="node-kicker" x="326" y="222">MULTI-BLOCK MASKING</text>
+                <text class="node-title" x="326" y="410"><tspan class="term-cyan">Context</tspan><tspan> / </tspan><tspan class="term-mint">Target</tspan></text>
+                <text class="node-meaning" x="326" y="428">上下文块 / 目标块</text>
+                <text class="node-role" x="326" y="440">可见区 / 目标区</text>
+                <circle class="port port-cyan" cx="306" cy="320" r="5"/>
+                <circle class="port port-cyan" cx="506" cy="278" r="5"/>
+                <circle class="port port-mint" cx="506" cy="378" r="5"/>
+              </g>
+
+              <g class="node" data-step="3" data-node="contextEncoder" role="button" tabindex="0" aria-label="上下文编码器">
+                <rect class="node-card" x="584" y="112" width="194" height="160" rx="18"/>
+                <text class="node-kicker" x="606" y="145">ONLINE NETWORK</text>
+                <text class="node-title term-cyan" x="606" y="178">Context Encoder</text>
+                <text class="node-meaning" x="606" y="202">上下文编码器</text>
+                <text class="node-role" x="606" y="223">提取可见 patches 的表征</text>
+                <circle class="port port-cyan" cx="584" cy="192" r="5"/>
+                <circle class="port port-violet" cx="778" cy="190" r="5"/>
+              </g>
+
+              <g class="node train-only" data-step="3" data-node="targetEncoder" role="button" tabindex="0" aria-label="目标编码器">
+                <rect class="node-card" x="584" y="430" width="194" height="140" rx="18"/>
+                <text class="node-kicker" x="606" y="463">EMA TARGET NETWORK</text>
+                <text class="node-title term-mint" x="606" y="496">Target Encoder</text>
+                <text class="node-meaning" x="606" y="520">目标编码器 · EMA 更新</text>
+                <text class="node-role" x="606" y="541">完整图像产生训练参照</text>
+                <circle class="port port-mint" cx="584" cy="495" r="5"/>
+                <circle class="port port-mint" cx="778" cy="500" r="5"/>
+              </g>
+
+              <g class="node" data-step="4" data-node="predictor" role="button" tabindex="0" aria-label="预测器">
+                <rect class="node-card" x="856" y="210" width="202" height="160" rx="18"/>
+                <text class="node-kicker" x="878" y="243">NARROW VIT</text>
+                <text class="node-title term-coral" x="878" y="276">Predictor</text>
+                <text class="node-meaning" x="878" y="300">预测器</text>
+                <text class="node-role" x="878" y="321">依据上下文与目标位置估计表征</text>
+                <circle class="port port-violet" cx="856" cy="286" r="5"/>
+                <circle class="port port-amber" cx="856" cy="314" r="5"/>
+                <circle class="port port-coral" cx="1058" cy="286" r="5"/>
+              </g>
+
+              <g class="node" data-step="5" data-node="prediction" role="button" tabindex="0" aria-label="预测的目标表征">
+                <rect class="node-card" x="1130" y="172" width="220" height="126" rx="18"/>
+                <text class="node-kicker" x="1152" y="205">PREDICTED EMBEDDINGS</text>
+                <text class="node-title term-coral" x="1152" y="238">Predicted Embeddings</text>
+                <text class="node-meaning" x="1152" y="260">预测表征</text>
+                <text class="node-role" x="1152" y="280">Predictor 对目标区域的估计</text>
+                <circle class="port port-coral" cx="1130" cy="236" r="5"/>
+                <circle class="port port-violet" cx="1240" cy="298" r="5"/>
+              </g>
+
+              <g class="node train-only" data-step="5" data-node="target" role="button" tabindex="0" aria-label="目标表征">
+                <rect class="node-card" x="1130" y="442" width="220" height="116" rx="18"/>
+                <text class="node-kicker" x="1152" y="475">TARGET EMBEDDINGS</text>
+                <text class="node-title term-mint" x="1152" y="508">Target Embeddings</text>
+                <text class="node-meaning" x="1152" y="529">目标表征</text>
+                <text class="node-role" x="1152" y="548">Target Encoder 提供的参照</text>
+                <circle class="port port-mint" cx="1130" cy="500" r="5"/>
+                <circle class="port port-violet" cx="1240" cy="442" r="5"/>
+              </g>
+
+              <g class="node train-only" data-step="6" data-node="loss" role="button" tabindex="0" aria-label="表征空间损失">
+                <rect class="node-card" x="1130" y="325" width="220" height="70" rx="14"/>
+                <text class="node-title term-violet" x="1152" y="352">Patch-level L2 Loss</text>
+                <text class="node-meaning" x="1152" y="375">逐 Patch 的 L2 特征误差</text>
+                <circle class="port port-violet" cx="1240" cy="325" r="5"/>
+                <circle class="port port-violet" cx="1240" cy="395" r="5"/>
+              </g>
+
+              <g class="use-callout" transform="translate(1080 330)">
+                <rect x="0" y="0" width="270" height="92" rx="18" fill="rgba(88,214,255,.08)" stroke="rgba(88,214,255,.45)"/>
+                <text class="node-kicker" x="22" y="29">AFTER PRETRAINING</text>
+                <text class="node-title term-mint" x="22" y="55">复用 Context Encoder</text>
+                <text class="node-sub" x="22" y="77">连接分类、计数、深度等下游任务</text>
+              </g>
+            </svg>
+            <div class="mobile-flow" aria-label="I-JEPA 移动端纵向流程">
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="image"><small>01 · INPUT</small><strong>Input Image · 输入图像</strong><span>模型接收的一张未标注 RGB 图像</span></button>
+              <button class="mobile-card" type="button" data-mobile-step="2" data-mobile-node="mask"><small>02 · MASKING</small><strong>Context / Target Blocks</strong><span>上下文块 / 目标块：划分已知与待预测区域</span></button>
+              <div class="mobile-branches">
+                <button class="mobile-card" type="button" data-mobile-step="3" data-mobile-node="contextEncoder"><small>03A · ONLINE</small><strong>Context Encoder · 上下文编码器</strong><span>提取可见 patches 的抽象表征</span></button>
+                <button class="mobile-card train-only" type="button" data-mobile-step="3" data-mobile-node="targetEncoder"><small>03B · EMA TARGET</small><strong>Target Encoder · 目标编码器</strong><span>从完整图像生成训练参照，参数由 EMA 更新</span></button>
+              </div>
+              <button class="mobile-card" type="button" data-mobile-step="4" data-mobile-node="predictor"><small>04 · PREDICT</small><strong>Predictor · 预测器</strong><span>依据 Context Embeddings 与目标位置估计目标表征</span></button>
+              <div class="mobile-branches train-only">
+                <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="prediction"><small>05A · PREDICTED</small><strong>Predicted Embeddings · 预测表征</strong><span>Predictor 对目标区域的估计结果</span></button>
+                <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="target"><small>05B · TARGET</small><strong>Target Embeddings · 目标表征</strong><span>Target Encoder 从完整图像生成的训练参照</span></button>
+              </div>
+              <button class="mobile-card train-only" type="button" data-mobile-step="6" data-mobile-node="loss"><small>06 · OBJECTIVE</small><strong>Patch-level L2 Loss · 逐 Patch 误差</strong><span>对齐预测表征与目标表征；梯度更新在线分支</span></button>
+            </div>
+          </div>
+
+          <aside class="detail-panel" aria-live="polite">
+            <div class="detail-label" id="detailLabel">Step 01 · Input</div>
+            <h2 id="detailTitle">完整图像</h2>
+            <p class="detail-summary" id="detailSummary">输入是一张未标注图像。I-JEPA 将它切成 patches，并从同一张图里构造 Context 与 Target Blocks。</p>
+            <div class="io-grid">
+              <div class="io-item"><span>输入</span><strong id="detailInput">RGB 图像 y</strong></div>
+              <div class="io-item"><span>输出</span><strong id="detailOutput">Patch 序列</strong></div>
+            </div>
+            <div class="evidence">
+              <h3 class="evidence-title">证据与边界</h3>
+              <p id="detailEvidence">论文的目标是自监督图像表征学习；该输入不包含动作、时间或机器人状态。</p>
+              <a id="detailLink" href="https://arxiv.org/abs/2301.08243" target="_blank" rel="noreferrer">打开论文依据 ↗</a>
+            </div>
+            <div class="status-line"><span class="status-dot" aria-hidden="true"></span>一手来源已核验 · 2026-07-14</div>
+          </aside>
+        </div>
+
+        <nav class="step-strip" aria-label="流程步骤">
+          <button class="step-button is-active" type="button" data-go-step="1"><span class="step-index">01</span><span class="step-name">输入图像</span></button>
+          <button class="step-button" type="button" data-go-step="2"><span class="step-index">02</span><span class="step-name">采样 Context / Target Blocks</span></button>
+          <button class="step-button" type="button" data-go-step="3"><span class="step-index">03</span><span class="step-name">双分支编码</span></button>
+          <button class="step-button" type="button" data-go-step="4"><span class="step-index">04</span><span class="step-name">位置条件预测</span></button>
+          <button class="step-button" type="button" data-go-step="5"><span class="step-index">05</span><span class="step-name">形成两组表征</span></button>
+          <button class="step-button" type="button" data-go-step="6"><span class="step-index">06</span><span class="step-name">L2 对齐与更新</span></button>
+        </nav>
+      </section>
+
+      <div class="caption">
+        <span><strong>图解边界：</strong>本图根据论文 Figure 3/4 教学重绘，与论文原图分开呈现。</span>
+        <span>Target mask 应用于 Target Encoder 输出；EMA 描述参数更新关系。</span>
+      </div>
+
+      <div class="content-stack">
+        <section class="learning-section" aria-labelledby="essentials-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Three essentials</p><h2 id="essentials-title">三项核心机制</h2></div>
+            <p>下面三项机制构成 I-JEPA 的完整学习主线，并为参数与实验结果提供解释基础。</p>
+          </div>
+          <div class="insight-grid">
+            <article class="insight-card"><span class="card-number">01 · PREDICTION TARGET</span><h3>目标是区域表征预测</h3><p>模型对齐目标区域的 embedding。核心训练目标不包含颜色与纹理的逐像素重建。</p></article>
+            <article class="insight-card"><span class="card-number">02 · SELF-SUPERVISION</span><h3>Target Encoder 提供训练目标</h3><p>无需人工类别标签。目标分支从同一张完整图像中产生 Target Embeddings，为在线分支提供学习参照。</p></article>
+            <article class="insight-card"><span class="card-number">03 · REUSABLE OUTPUT</span><h3>最终复用的是视觉 Encoder</h3><p>预训练结束后，主要保留 Context Encoder 作为视觉表征提取器，再连接分类、计数或深度等下游任务。</p></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="phase-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Train vs use</p><h2 id="phase-title">训练链与表征使用链</h2></div>
+            <p>Target Encoder、Predictor 和 L2 Loss 是学习表征的训练机制；下游任务通常只需要训练好的 Encoder。</p>
+          </div>
+          <div class="compare-grid">
+            <article class="phase-card"><span class="phase-label">PRETRAINING</span><h3>训练：学习图像表征</h3><p>在线分支根据 Context 预测 Target Embeddings，再用 L2 Loss 对齐目标分支。</p><div class="phase-list"><span>梯度更新 Context Encoder 与 Predictor</span><span>EMA 同步 Target Encoder 参数</span><span>训练不依赖人工类别标签</span></div></article>
+            <div class="phase-flow" aria-hidden="true">→</div>
+            <article class="phase-card use"><span class="phase-label">DOWNSTREAM</span><h3>使用：输出可迁移表征</h3><p>把新图像交给训练好的 Encoder，得到可供下游任务读取的视觉 features。</p><div class="phase-list"><span>复用 Context Encoder</span><span>连接轻量任务头或完整下游模型</span><span>Predictor 与目标分支通常不再需要</span></div></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="params-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Representative settings</p><h2 id="params-title">论文代表参数</h2></div>
+            <p>这些数值来自论文默认 masking 与优化设置，用于复现实验口径。其他 JEPA 实现可以采用不同配置。</p>
+          </div>
+          <div class="parameter-grid">
+            <article class="parameter-card"><span class="card-number">TARGET BLOCKS</span><strong class="parameter-value">4</strong><p>默认从一张图像中采样四个较大的 Target Blocks。</p></article>
+            <article class="parameter-card"><span class="card-number">TARGET SCALE</span><strong class="parameter-value">15–20%</strong><p>每个目标块占图像面积的采样范围。</p></article>
+            <article class="parameter-card"><span class="card-number">CONTEXT SCALE</span><strong class="parameter-value">85–100%</strong><p>先采样大范围 Context，再删除与 Targets 重叠的 patches。</p></article>
+            <article class="parameter-card"><span class="card-number">EMA MOMENTUM</span><strong class="parameter-value">.996→1</strong><p>Target Encoder 的参数由在线编码器缓慢同步而来。</p></article>
+          </div>
+          <p class="section-footnote">来源：I-JEPA 论文 Method、Figure 3/4 与 Appendix；页面只展示最有助于理解流程的代表参数。</p>
+        </section>
+
+        <section class="learning-section" aria-labelledby="boundary-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Evidence boundary</p><h2 id="boundary-title">论文证据边界</h2></div>
+            <p>I-JEPA 的实验支持图像表征学习结论；物理动力学与机器人控制超出本论文的验证范围。</p>
+          </div>
+          <div class="boundaries">
+            <article class="boundary-card supported"><h3>论文直接支持</h3><p>I-JEPA 是一种非生成式、自监督图像表征学习方法。</p><div class="boundary-list"><span><b>✓</b><span>可以在 embedding space 预测被遮挡区域的目标表征</span></span><span><b>✓</b><span>无需像素重建，也无需人工类别标签</span></span><span><b>✓</b><span>预训练表征可迁移到多种图像下游任务</span></span></div></article>
+            <article class="boundary-card unsupported"><h3>论文未验证的能力</h3><p>I-JEPA 处理单张图像，架构中没有动作条件下的时间动力学。</p><div class="boundary-list"><span><b>!</b><span>架构未包含 Action、Reward、Planner 或闭环控制链路</span></span><span><b>!</b><span>实验未验证重力、碰撞等严格物理规律</span></span><span><b>!</b><span>V-JEPA 2 的机器人结果属于后续工作</span></span></div></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="route-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">JEPA learning route</p><h2 id="route-title">I-JEPA 位于整条路线的哪里？</h2></div>
+            <p>JEPA 是预测表征的架构思想；I-JEPA、V-JEPA 与 V-JEPA 2 是这条路线下逐步扩展的具体工作。</p>
+          </div>
+          <div class="route-map" aria-label="JEPA 系列学习路线">
+            <article class="route-stop"><small>PRINCIPLE</small><h3>JEPA</h3><p>在联合嵌入空间预测目标表征。</p></article>
+            <article class="route-stop current"><small>IMAGE · CURRENT PAGE</small><h3>I-JEPA</h3><p>从单张图像学习语义视觉表征。</p></article>
+            <article class="route-stop"><small>VIDEO</small><h3>V-JEPA</h3><p>把预测扩展到视频的时空表征。</p></article>
+            <article class="route-stop"><small>WORLD MODEL</small><h3>V-JEPA 2</h3><p>进一步研究视频理解、预测与规划。</p></article>
+          </div>
+          <p class="section-footnote">V-JEPA 将在独立页面中核验；本图仅保留 I-JEPA 的结构与实验边界。</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const app = document.getElementById('app');
+    const workspace = document.getElementById('workspace');
+    const nodes = [...document.querySelectorAll('.node')];
+    const edges = [...document.querySelectorAll('.edge')];
+    const stepButtons = [...document.querySelectorAll('[data-go-step]')];
+    const mobileCards = [...document.querySelectorAll('[data-mobile-step]')];
+    const termButtons = [...document.querySelectorAll('[data-term-node]')];
+    const viewToggles = [...document.querySelectorAll('.view-toggle')];
+    const modeToggles = [...document.querySelectorAll('.mode-toggle')];
+    const playPause = document.getElementById('playPause');
+    const prevStep = document.getElementById('prevStep');
+    const nextStep = document.getElementById('nextStep');
+    const stepCounter = document.getElementById('stepCounter');
+    const detailLabel = document.getElementById('detailLabel');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailSummary = document.getElementById('detailSummary');
+    const detailInput = document.getElementById('detailInput');
+    const detailOutput = document.getElementById('detailOutput');
+    const detailEvidence = document.getElementById('detailEvidence');
+
+    const details = {
+      image: { step: 'Step 01 · Input Image', title: '输入图像', summary: '输入是一张未标注图像。I-JEPA 将它切成 patches，并从同一张图中构造 Context 与 Target Blocks，不需要人工类别标签。', input: 'RGB 图像 y', output: 'Image patches', evidence: '论文研究的是自监督图像表征学习；输入不包含时间、动作、奖励或机器人状态。' },
+      mask: { step: 'Step 02 · Multi-block Masking', title: 'Context 与 Target Blocks', summary: '默认先采样 4 个较大的 Target Blocks，再采样大范围 Context，并删除双方重叠的 patches，防止在线分支直接看见目标。', input: '完整 patch 网格', output: 'Context patches + target masks', evidence: '论文 Figure 4：target scale 0.15–0.20，context scale 0.85–1.0；删除重叠后，Context 平均约保留 25% patches。' },
+      contextEncoder: { step: 'Step 03 · Online Network', title: 'Context Encoder', summary: 'Context Encoder 是标准 ViT，只读取可见 Context Patches，并把它们编码成 Context Embeddings。它是预训练后最主要的可复用网络。', input: 'Visible context patches', output: 'Context embeddings', evidence: '论文 Figure 3 与 Method 明确说明 Context Encoder 只处理可见的 context patches。' },
+      targetEncoder: { step: 'Step 03 · EMA Target Network', title: 'Target Encoder · EMA', summary: 'Target Encoder 先编码完整图像，再从输出中选择目标位置的 embeddings。它不接收梯度，参数通过 Context Encoder 的指数滑动平均更新。', input: '完整图像 patches', output: 'Target embeddings', evidence: '论文 Table 11 支持在 Encoder 输出端应用 target mask；EMA momentum 从 0.996 逐步增至 1.0。' },
+      predictor: { step: 'Step 04 · Representation Prediction', title: 'Predictor', summary: 'Predictor 同时读取 Context Embeddings 与带位置编码的 mask tokens，因此既知道“已经看见什么”，也知道“要预测哪里”。', input: 'Context embeddings + position tokens', output: 'Predicted target embeddings', evidence: '论文 Appendix：Predictor 的 embedding dimension 为 384；深度随 backbone 设为 6、12 或 16 层。' },
+      prediction: { step: 'Step 05 · Predicted Embeddings', title: '预测目标表征', summary: 'Predictor 输出目标区域每个 patch 的抽象 embedding。核心训练链只对齐表征，不生成目标区域的 RGB 图像。', input: 'Predictor hidden tokens', output: 'Predicted embeddings', evidence: 'I-JEPA 采用 non-generative 预训练；论文中的 decoder 仅用于后训练可视化，核心预训练链不包含该模块。' },
+      target: { step: 'Step 05 · Target Embeddings', title: '目标表征', summary: 'Target Encoder 产生训练参照。由于它处理过完整图像，这组 embeddings 能利用目标区域之外的全局图像上下文。', input: 'Target Encoder 输出', output: 'Target embeddings', evidence: 'Target Blocks 在完整图像编码后的表征中选取；模型没有先裁出目标小图再单独编码。' },
+      loss: { step: 'Step 06 · Patch-level Objective', title: 'Patch-level L2 Loss', summary: '模型逐 patch 对齐 Predicted 与 Target Embeddings。梯度更新 Context Encoder 和 Predictor；Target Encoder 只通过 EMA 同步。', input: 'Predicted + target embeddings', output: '平均 L2 loss', evidence: '论文 Method 定义 patch-level average L2，并通过消融比较 representation target 与 pixel target。' }
+    };
+
+    let currentStep = 1;
+    let timer = null;
+    let technical = false;
+
+    function showDetails(key) {
+      const item = details[key];
+      if (!item) return;
+      detailLabel.textContent = item.step;
+      detailTitle.textContent = item.title;
+      detailSummary.textContent = item.summary;
+      detailInput.textContent = item.input;
+      detailOutput.textContent = item.output;
+      detailEvidence.textContent = item.evidence;
+      termButtons.forEach(button => {
+        const active = button.dataset.termNode === key;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function setStep(step) {
+      currentStep = Math.min(6, Math.max(1, step));
+      nodes.forEach(node => {
+        const value = Number(node.dataset.step);
+        node.classList.toggle('is-active', value === currentStep);
+        node.classList.toggle('is-past', value < currentStep);
+      });
+      edges.forEach(edge => {
+        const value = Number(edge.dataset.edgeStep);
+        edge.classList.toggle('is-active', value === currentStep);
+        edge.classList.toggle('is-past', value < currentStep);
+      });
+      stepButtons.forEach(button => button.classList.toggle('is-active', Number(button.dataset.goStep) === currentStep));
+      mobileCards.forEach(card => {
+        const value = Number(card.dataset.mobileStep);
+        card.classList.toggle('is-active', value === currentStep);
+        card.classList.toggle('is-past', value < currentStep);
+      });
+      stepCounter.textContent = `${String(currentStep).padStart(2, '0')} / 06`;
+      const firstNode = nodes.find(node => Number(node.dataset.step) === currentStep && (!node.classList.contains('technical-only') || technical));
+      if (firstNode) showDetails(firstNode.dataset.node);
+    }
+
+    function stopPlayback() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+      playPause.textContent = '播放流程';
+    }
+
+    function togglePlayback() {
+      if (timer) { stopPlayback(); return; }
+      playPause.textContent = '暂停';
+      timer = window.setInterval(() => {
+        if (currentStep >= 6) { stopPlayback(); return; }
+        setStep(currentStep + 1);
+      }, 1900);
+    }
+
+    nodes.forEach(node => {
+      const activate = () => { stopPlayback(); setStep(Number(node.dataset.step)); showDetails(node.dataset.node); };
+      node.addEventListener('click', activate);
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
+      });
+    });
+    stepButtons.forEach(button => button.addEventListener('click', () => { stopPlayback(); setStep(Number(button.dataset.goStep)); }));
+    mobileCards.forEach(card => card.addEventListener('click', () => {
+      stopPlayback();
+      setStep(Number(card.dataset.mobileStep));
+      showDetails(card.dataset.mobileNode);
+    }));
+    termButtons.forEach(button => button.addEventListener('click', () => {
+      const key = button.dataset.termNode;
+      const item = details[key];
+      stopPlayback();
+      if (item) {
+        const matchingNode = nodes.find(node => node.dataset.node === key);
+        if (matchingNode) setStep(Number(matchingNode.dataset.step));
+        showDetails(key);
+      }
+    }));
+    prevStep.addEventListener('click', () => { stopPlayback(); setStep(currentStep - 1); });
+    nextStep.addEventListener('click', () => { stopPlayback(); setStep(currentStep + 1); });
+    playPause.addEventListener('click', togglePlayback);
+
+    viewToggles.forEach(button => button.addEventListener('click', () => {
+      technical = button.dataset.view === 'technical';
+      viewToggles.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      document.querySelectorAll('.technical-only').forEach(item => { item.style.display = technical ? '' : 'none'; });
+    }));
+
+    modeToggles.forEach(button => button.addEventListener('click', () => {
+      const useMode = button.dataset.mode === 'use';
+      modeToggles.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      workspace.classList.toggle('use-mode', useMode);
+      stopPlayback();
+      if (useMode) {
+        showDetails('contextEncoder');
+        detailLabel.textContent = 'After pretraining · Use';
+        detailSummary.textContent = '表征使用阶段通常复用训练好的 Context Encoder，再连接分类、计数、深度等下游任务；Predictor 与 Target Encoder 通常不再参与。';
+        detailInput.textContent = '新图像';
+        detailOutput.textContent = '可迁移视觉表征';
+        detailEvidence.textContent = 'I-JEPA 论文主要通过 frozen/linear evaluation 与迁移任务评估预训练表征。';
+      } else {
+        setStep(currentStep);
+      }
+    }));
+
+    document.querySelectorAll('.technical-only').forEach(item => { item.style.display = 'none'; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlayback(); });
+    setStep(1);
+  </script>
+</body>
+</html>

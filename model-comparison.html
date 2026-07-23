@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>四条世界模型路线统一比较 · World Model Atlas</title>
+  <meta name="description" content="用同一个机器人任务比较 JEPA、Dreamer、Kairos 与 Boundless 的表征、预测、动作和决策链。">
+  <link rel="stylesheet" href="boundless-flow.css">
+  <link rel="stylesheet" href="model-comparison.css">
+  <script src="model-comparison.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <strong>World Model Atlas</strong>
+    </a>
+    <div class="top-meta" aria-label="页面状态">
+      <span>ROUTE 05 · COMPARE</span>
+      <span>4 RESEARCH ROUTES</span>
+      <span>VERSION-BOUND EVIDENCE</span>
+      <a href="#source-title">来源索引 ↓</a>
+    </div>
+  </header>
+
+  <main class="site-shell comparison-shell">
+    <section class="hero comparison-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">WORLD MODEL ATLAS / CROSS-ROUTE COMPARISON</p>
+        <h1 id="page-title">同一机器人任务，<br>四条路线怎样理解和使用未来</h1>
+        <p class="hero-lead">
+          机器人看到桌面上的杯子，目标是把杯子移动到托盘。页面固定任务与观测，
+          逐条比较 <strong>JEPA</strong>、<strong>Dreamer</strong>、<strong>Kairos</strong> 与
+          <strong>Boundless</strong> 的内部表示、预测对象、动作接口和系统输出。
+        </p>
+      </div>
+      <div class="scenario-card" aria-label="统一机器人任务">
+        <div class="scenario-head">
+          <span>SHARED TASK · 统一任务</span>
+          <strong>Move the cup to the tray</strong>
+        </div>
+        <div class="scenario-stage" aria-hidden="true">
+          <div class="robot-arm"><span></span><i></i></div>
+          <div class="cup">CUP</div>
+          <div class="path-dots"><i></i><i></i><i></i><i></i></div>
+          <div class="tray">GOAL</div>
+        </div>
+        <div class="scenario-io">
+          <div><small>OBSERVATION · 观测</small><strong>桌面视频／图像 + 机器人状态</strong></div>
+          <div><small>INSTRUCTION · 指令</small><strong>把杯子移到托盘</strong></div>
+          <div><small>QUESTION · 核心问题</small><strong>每条路线怎样连接未来与动作？</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="evidence-boundary" role="note">
+      <strong>证据边界 · EVIDENCE BOUNDARY</strong>
+      <span>
+        JEPA 的动作规划只归入 V-JEPA 2-AC 等动作条件实现；Dreamer 主流程以 DreamerV3 为依据；
+        Kairos 动作输出只归入专项 WAM 检查点；Boundless 公开管线输出未来视频。页面未下载权重，也未重跑训练或 benchmark。
+      </span>
+    </aside>
+
+    <nav class="route-rail" aria-label="四条路线快速入口">
+      <button class="route-chip jepa" type="button" data-route-jump="jepa">
+        <span>01</span><strong>JEPA</strong><em>Predict representations</em><small>预测表征</small>
+      </button>
+      <button class="route-chip dreamer" type="button" data-route-jump="dreamer">
+        <span>02</span><strong>DreamerV3</strong><em>Learn in imagination</em><small>在想象中学习策略</small>
+      </button>
+      <button class="route-chip kairos" type="button" data-route-jump="kairos">
+        <span>03</span><strong>Kairos</strong><em>Shared world–action state</em><small>共享世界—动作状态</small>
+      </button>
+      <button class="route-chip boundless" type="button" data-route-jump="boundless">
+        <span>04</span><strong>Boundless</strong><em>Generate action-conditioned video</em><small>生成动作条件未来视频</small>
+      </button>
+    </nav>
+
+    <section class="comparison-lab" id="comparisonLab" aria-labelledby="lab-title">
+      <div class="lab-heading">
+        <div>
+          <p class="eyebrow">SAME TASK LAB · 同任务实验台</p>
+          <h2 id="lab-title">固定任务，切换模型内部计算链</h2>
+        </div>
+        <p>每个节点都提供英文术语、中文含义、职责、输入、输出、版本范围和证据边界。</p>
+      </div>
+
+      <div class="comparison-tabs" role="tablist" aria-label="选择路线">
+        <button type="button" role="tab" aria-selected="true" data-route-tab="jepa"><span>01</span><strong>JEPA</strong><small>V-JEPA 2-AC planning path</small></button>
+        <button type="button" role="tab" aria-selected="false" data-route-tab="dreamer"><span>02</span><strong>DreamerV3</strong><small>RSSM imagination + policy</small></button>
+        <button type="button" role="tab" aria-selected="false" data-route-tab="kairos"><span>03</span><strong>Kairos</strong><small>checkpoint-dependent world–action stack</small></button>
+        <button type="button" role="tab" aria-selected="false" data-route-tab="boundless"><span>04</span><strong>Boundless</strong><small>given action → future video</small></button>
+      </div>
+
+      <div class="comparison-toolbar" aria-label="流程播放器工具栏">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Progressive Flow · 分步流程</span>
+          <button id="prevStep" class="tool-button" type="button" aria-label="上一步">← 上一步</button>
+          <button id="playPause" class="tool-button primary" type="button" aria-label="播放流程">播放流程</button>
+          <button id="nextStep" class="tool-button" type="button" aria-label="下一步">下一步 →</button>
+          <strong id="stepCounter" class="step-counter" aria-live="polite">01 / 06</strong>
+        </div>
+        <div class="toolbar-group" role="group" aria-label="解释层级">
+          <span class="toolbar-label">Explanation · 解释层级</span>
+          <button class="tool-button" type="button" data-layer="beginner" aria-pressed="true">初学模式</button>
+          <button class="tool-button" type="button" data-layer="technical" aria-pressed="false">技术模式</button>
+        </div>
+      </div>
+
+      <div class="comparison-workspace">
+        <div class="route-canvas" id="routeCanvas" role="tabpanel" aria-label="JEPA 路线流程"></div>
+        <aside class="comparison-inspector" id="comparisonInspector" aria-live="polite"></aside>
+      </div>
+      <p class="keyboard-hint">键盘：← / → 切换步骤，空格播放或暂停；点击节点可直接查看该环节。</p>
+    </section>
+
+    <section class="learning-section dimension-section" aria-labelledby="dimension-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">DIMENSION EXPLORER</p><h2 id="dimension-title">选择一个维度，四条路线同时回答</h2></div>
+        <p>统一提问能够避免把视频质量、表征质量、任务成功率和控制能力混在同一个结论里。</p>
+      </div>
+      <div class="dimension-toolbar" role="tablist" aria-label="比较维度">
+        <button type="button" role="tab" aria-selected="true" data-dimension="representation">Representation · 表征</button>
+        <button type="button" role="tab" aria-selected="false" data-dimension="prediction">Prediction · 预测</button>
+        <button type="button" role="tab" aria-selected="false" data-dimension="action">Action · 动作</button>
+        <button type="button" role="tab" aria-selected="false" data-dimension="decision">Decision · 决策</button>
+        <button type="button" role="tab" aria-selected="false" data-dimension="horizon">Long Horizon · 长时</button>
+        <button type="button" role="tab" aria-selected="false" data-dimension="evidence">Evidence · 证据</button>
+      </div>
+      <div class="dimension-grid" id="dimensionGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="learning-section" aria-labelledby="boundary-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">SYSTEM BOUNDARY</p><h2 id="boundary-title">谁负责预测，谁负责选择动作</h2></div>
+        <p>模型内部与外部系统分开显示。动作输入、动作搜索和动作输出代表不同职责。</p>
+      </div>
+      <div class="boundary-grid">
+        <article class="boundary-card jepa">
+          <span>JEPA · V-JEPA 2-AC</span><h3>Predictor + External MPC</h3>
+          <p>动作条件 predictor 评估候选动作的未来 latent；MPC／CEM 搜索并选择动作。该规划链不适用于全部 JEPA 预训练模型。</p>
+          <div class="boundary-tags"><i>LATENT PREDICTION</i><i>EXTERNAL SEARCH</i></div>
+        </article>
+        <article class="boundary-card dreamer">
+          <span>DREAMERV3</span><h3>World Model + Actor / Critic</h3>
+          <p>RSSM 在想象中生成潜在轨迹，Actor 与 Critic 学习行为；部署时 Actor 根据当前 model state 输出动作分布。</p>
+          <div class="boundary-tags"><i>IMAGINATION</i><i>POLICY OUTPUT</i></div>
+        </article>
+        <article class="boundary-card kairos">
+          <span>KAIROS</span><h3>Checkpoint-Dependent Output</h3>
+          <p>视频生成权重输出未来视觉；RoboTwin 2.0、LIBERO-Plus 等专项 WAM 检查点可输出动作 chunk。</p>
+          <div class="boundary-tags"><i>FUTURE VIDEO</i><i>SPECIFIC WAM ACTION</i></div>
+        </article>
+        <article class="boundary-card boundless">
+          <span>BOUNDLESS</span><h3>Given Action → Future Video</h3>
+          <p>公开推理管线消费给定动作并生成未来视频；Policy、Planner、Reward、Cost 与 Controller 需要外部组件。</p>
+          <div class="boundary-tags"><i>ACTION INPUT</i><i>NO ACTION OUTPUT</i></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="learning-section" aria-labelledby="matrix-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">UNIFIED MATRIX</p><h2 id="matrix-title">同口径比较矩阵</h2></div>
+        <p>横向阅读每一行，先确定版本，再解释能力；表格在窄屏内独立滚动。</p>
+      </div>
+      <div class="matrix-wrap comparison-matrix">
+        <table>
+          <thead><tr><th>Dimension · 维度</th><th>JEPA</th><th>DreamerV3</th><th>Kairos</th><th>Boundless</th></tr></thead>
+          <tbody>
+            <tr><td>研究目的</td><td>学习可预测的高层表征</td><td>用潜在想象降低真实试错</td><td>统一理解、生成与专项动作预测</td><td>预演给定动作的视觉后果</td></tr>
+            <tr><td>主要输入</td><td>图像／视频；动作条件实现另加动作</td><td>观测、上一动作、奖励、continuation</td><td>视觉、任务、可选本体状态；随检查点变化</td><td>历史帧 + 十四维动作序列</td></tr>
+            <tr><td>内部表示</td><td>Embedding / latent feature</td><td>RSSM deterministic + stochastic state</td><td>Control-sufficient shared state</td><td>VAE video latent + action embeddings</td></tr>
+            <tr><td>预测对象</td><td>目标／未来 embedding</td><td>未来 latent、观测、奖励、continuation</td><td>未来视频或动作 token</td><td>未来视频 latent 与 RGB 视频</td></tr>
+            <tr><td>动作如何进入</td><td>只在动作条件 predictor 路径进入</td><td>进入 RSSM prior；Actor 生成想象动作</td><td>Action DiT 或联合世界—动作路径</td><td>Action Encoder → context + AdaLN</td></tr>
+            <tr><td>决策方式</td><td>V-JEPA 2-AC：MPC／CEM</td><td>Actor／Critic 学习，Actor 部署输出</td><td>专项 WAM 生成动作；其余路径需外部系统</td><td>公开管线无动作选择</td></tr>
+            <tr><td>长时机制</td><td>多步 latent rollout</td><td>RSSM prior imagination</td><td>Hybrid Linear Temporal Attention</td><td>Autoregressive Chunk Rollout</td></tr>
+            <tr><td>核心风险</td><td>动作能力易被迁移到 action-free 预训练</td><td>模型偏差影响想象策略</td><td>家族与检查点能力边界复杂</td><td>生成误差回流；训练闭环尚未公开完成</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="learning-section goal-section" aria-labelledby="goal-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">ROUTE SELECTOR</p><h2 id="goal-title">按研究目标选择入口</h2></div>
+        <p>选择你当前最关心的问题，页面给出优先学习路线和需要补充的相邻路线。</p>
+      </div>
+      <div class="goal-layout">
+        <div class="goal-buttons" role="group" aria-label="研究目标">
+          <button type="button" data-goal="representation" aria-pressed="true">学习视觉表征</button>
+          <button type="button" data-goal="policy" aria-pressed="false">学习策略与控制</button>
+          <button type="button" data-goal="foundation" aria-pressed="false">研究统一世界—动作模型</button>
+          <button type="button" data-goal="simulation" aria-pressed="false">模拟给定动作后果</button>
+        </div>
+        <article class="goal-result" id="goalResult" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="learning-section" aria-labelledby="source-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">PRIMARY SOURCES</p><h2 id="source-title">四条路线的一手入口</h2></div>
+        <p>页面优先链接论文、作者项目页、官方仓库和模型页；第三方资料只用于发现线索。</p>
+      </div>
+      <div class="source-grid comparison-sources">
+        <article class="card"><span class="card-label">JEPA</span><h3>V-JEPA 2</h3><p>表征预训练、动作条件世界模型与机器人规划的版本边界。</p><div class="source-links"><a href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">Paper ↗</a><a href="https://github.com/facebookresearch/vjepa2" target="_blank" rel="noreferrer">Code ↗</a></div></article>
+        <article class="card"><span class="card-label">DREAMER</span><h3>DreamerV3</h3><p>潜在世界模型、imagination training 与 Actor／Critic。</p><div class="source-links"><a href="https://www.nature.com/articles/s41586-025-08744-2" target="_blank" rel="noreferrer">Nature ↗</a><a href="https://github.com/danijar/dreamerv3" target="_blank" rel="noreferrer">Code ↗</a></div></article>
+        <article class="card"><span class="card-label">KAIROS</span><h3>Native World Model Stack</h3><p>控制充分状态、混合时序建模与专项 World-Action Model。</p><div class="source-links"><a href="https://arxiv.org/abs/2606.16533" target="_blank" rel="noreferrer">Paper ↗</a><a href="https://github.com/kairos-agi/kairos" target="_blank" rel="noreferrer">Code ↗</a></div></article>
+        <article class="card"><span class="card-label">BOUNDLESS</span><h3>Boundless World Model</h3><p>动作条件未来视频与分块自回归长时生成。</p><div class="source-links"><a href="https://github.com/boundless-large-model/boundless-world-model" target="_blank" rel="noreferrer">Code ↗</a><a href="https://huggingface.co/BLM-Lab/Boundless-World-Model" target="_blank" rel="noreferrer">Model ↗</a></div></article>
+      </div>
+    </section>
+
+    <nav class="route-nav comparison-nav" aria-label="路线页面导航">
+      <a class="route-card" href="jepa-route.html"><small>ROUTE 01</small><strong>JEPA 路线</strong><span>表征预测与动作条件扩展。</span></a>
+      <a class="route-card" href="dreamer-route.html"><small>ROUTE 02</small><strong>Dreamer 系列</strong><span>潜在想象与策略学习。</span></a>
+      <a class="route-card" href="kairos-route.html"><small>ROUTE 03</small><strong>Kairos／开悟</strong><span>统一世界—动作模型栈。</span></a>
+      <a class="route-card" href="boundless-flow.html"><small>ROUTE 04</small><strong>Boundless</strong><span>给定动作生成未来视频。</span></a>
+      <a class="route-card current" href="#page-title" aria-current="page"><small>ROUTE 05</small><strong>四路线比较</strong><span>同一个任务、同一组问题、同口径证据。</span></a>
+    </nav>
+  </main>
+</body>
+</html>

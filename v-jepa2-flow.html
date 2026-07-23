@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="V-JEPA 2 交互学习页：分步理解表征预训练、V-JEPA 2-AC 动作条件预测与 CEM/MPC 闭环规划。">
+  <title>V-JEPA 2 交互流程 · World Model Atlas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --bg-deep: #030811;
+      --surface: rgba(13, 27, 42, .86);
+      --surface-strong: #13253a;
+      --surface-soft: rgba(255, 255, 255, .035);
+      --text: #edf5ff;
+      --muted: #adbdd1;
+      --faint: #718198;
+      --line: rgba(177, 205, 236, .15);
+      --line-strong: rgba(177, 205, 236, .29);
+      --cyan: #58d6ff;
+      --violet: #9b7bff;
+      --mint: #46e6a8;
+      --amber: #ffc85c;
+      --coral: #ff7a8a;
+      --focus: #ffe08a;
+      font-family: Inter, "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 44% -8%, rgba(88, 214, 255, .14), transparent 34%),
+        radial-gradient(circle at 95% 26%, rgba(255, 122, 138, .08), transparent 26%),
+        radial-gradient(circle at 2% 62%, rgba(70, 230, 168, .055), transparent 24%),
+        linear-gradient(180deg, var(--bg-deep), var(--bg));
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: .2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(154, 187, 219, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(154, 187, 219, .055) 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    button, a { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+
+    .page-shell { min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 64px;
+      padding: 0 30px;
+      border-bottom: 1px solid rgba(255, 255, 255, .07);
+      background: rgba(3, 8, 17, .82);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: inherit; font-weight: 650; letter-spacing: -.02em; text-decoration: none; }
+    .brand-mark {
+      position: relative;
+      width: 27px;
+      height: 27px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(88, 214, 255, .96), rgba(155, 123, 255, .9));
+      box-shadow: 0 0 30px rgba(88, 214, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .38);
+    }
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 6px 5px;
+      border: 1px solid rgba(3, 19, 28, .72);
+      border-radius: 4px;
+      transform: skewY(-12deg);
+    }
+    .top-meta { display: flex; gap: 8px; color: var(--muted); font-size: 13px; }
+    .top-meta span { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .025); }
+
+    main { width: min(1700px, calc(100% - 40px)); margin: 0 auto; padding: 66px 0 90px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 38px; margin-bottom: 30px; }
+    .eyebrow { margin: 0 0 15px; color: var(--cyan); font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; max-width: 1100px; font-size: clamp(42px, 5.6vw, 78px); line-height: .99; letter-spacing: -.052em; font-weight: 720; }
+    .title-line { display: block; }
+    .hero-copy { max-width: 920px; margin: 22px 0 0; color: var(--muted); font-size: clamp(16px, 1.45vw, 19px); line-height: 1.72; }
+    .hero-copy strong { color: var(--text); font-weight: 650; }
+    .hero-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .035);
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .link-chip:hover { transform: translateY(-1px); border-color: var(--line-strong); background: rgba(255, 255, 255, .06); }
+
+    .version-boundary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr) 58px minmax(0, 1fr);
+      align-items: stretch;
+      margin: 0 0 26px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, .085);
+      border-radius: 20px;
+      background: rgba(5, 13, 24, .68);
+    }
+    .version-card { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255, 255, 255, .025); }
+    .version-card.ac { border-color: rgba(255, 122, 138, .27); background: rgba(255, 122, 138, .035); }
+    .version-card.future { border-style: dashed; border-color: rgba(255, 200, 92, .26); background: rgba(255, 200, 92, .025); }
+    .version-card small { display: block; color: var(--cyan); font: 650 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+    .version-card.ac small { color: var(--coral); }
+    .version-card.future small { color: var(--amber); }
+    .version-card h2 { margin: 8px 0 6px; font-size: 18px; line-height: 1.2; }
+    .version-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.58; }
+    .version-arrow { display: grid; place-items: center; color: var(--faint); font: 650 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .version-arrow.separate { color: var(--amber); font-size: 10px; text-align: center; line-height: 1.4; }
+
+    .term-rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; margin: 0 0 24px; }
+    .term-card {
+      --term-color: var(--cyan);
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      min-height: 92px;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .025);
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .term-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--term-color), transparent 55%); background: color-mix(in srgb, var(--term-color), transparent 93%); }
+    .term-card.is-active { border-color: var(--term-color); background: color-mix(in srgb, var(--term-color), transparent 91%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+    .term-card strong { color: var(--term-color); font: 650 12px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: break-word; }
+    .term-card span { color: #d6e3f2; font-size: 12px; font-weight: 620; }
+    .term-card em { color: var(--muted); font-size: 10.5px; line-height: 1.38; font-style: normal; }
+    .term-card[data-tone="violet"] { --term-color: var(--violet); }
+    .term-card[data-tone="coral"] { --term-color: var(--coral); }
+    .term-card[data-tone="mint"] { --term-color: var(--mint); }
+    .term-card[data-tone="amber"] { --term-color: var(--amber); }
+
+    .stage {
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 28px;
+      background:
+        linear-gradient(rgba(255, 255, 255, .026), rgba(255, 255, 255, .014)),
+        radial-gradient(circle at 34% 28%, rgba(88, 214, 255, .075), transparent 29%),
+        radial-gradient(circle at 73% 68%, rgba(155, 123, 255, .055), transparent 28%),
+        rgba(5, 13, 24, .92);
+      box-shadow: 0 35px 120px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .055);
+    }
+    .flow-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      padding: 1px;
+      border-bottom: 1px solid rgba(255, 255, 255, .07);
+      background: rgba(255, 255, 255, .055);
+    }
+    .flow-tab {
+      position: relative;
+      min-height: 76px;
+      padding: 13px 18px;
+      border: 0;
+      background: #081421;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+    }
+    .flow-tab:hover { color: var(--text); background: #0c1a2a; }
+    .flow-tab[aria-selected="true"] { color: var(--text); background: linear-gradient(180deg, rgba(88, 214, 255, .11), #0d1b2b); }
+    .flow-tab[data-flow="action"][aria-selected="true"] { background: linear-gradient(180deg, rgba(255, 122, 138, .11), #0d1b2b); }
+    .flow-tab[data-flow="planning"][aria-selected="true"] { background: linear-gradient(180deg, rgba(255, 200, 92, .11), #0d1b2b); }
+    .flow-tab[aria-selected="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cyan); }
+    .flow-tab[data-flow="action"][aria-selected="true"]::before { background: var(--coral); }
+    .flow-tab[data-flow="planning"][aria-selected="true"]::before { background: var(--amber); }
+    .flow-tab small { display: block; margin-bottom: 6px; color: var(--faint); font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+    .flow-tab strong { display: block; font-size: 14px; line-height: 1.3; }
+    .flow-tab span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      min-height: 66px;
+      padding: 12px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, .07);
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .toolbar-label { margin-right: 4px; color: var(--faint); font-size: 12px; }
+    .tool-button {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tool-button:hover { color: var(--text); background: rgba(255, 255, 255, .045); }
+    .tool-button[aria-pressed="true"] { color: var(--text); border-color: rgba(155, 123, 255, .34); background: rgba(155, 123, 255, .13); }
+    .play-button { color: #04131b; background: var(--cyan); border-color: rgba(255, 255, 255, .26); }
+    .play-button:hover { color: #04131b; background: #80e1ff; }
+    .step-counter { min-width: 74px; color: var(--muted); text-align: center; font: 500 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 720px; }
+    .canvas-wrap { position: relative; overflow: hidden; min-width: 0; border-right: 1px solid rgba(255, 255, 255, .07); }
+    .canvas-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .34;
+      background-image:
+        linear-gradient(rgba(160, 190, 222, .08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(160, 190, 222, .08) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black, transparent 88%);
+    }
+    .flow-view { position: relative; width: 100%; height: 720px; }
+    .canvas { position: relative; display: block; width: 100%; height: 720px; }
+    .canvas text { user-select: none; }
+    .mobile-flow { display: none; }
+    .technical-only { display: none; }
+    .technical-mode .technical-only { display: revert; }
+
+    .flow-node {
+      cursor: pointer;
+      opacity: .42;
+      filter: saturate(.55);
+      transition: opacity .35s ease, filter .35s ease, transform .35s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .flow-node.is-past { opacity: .78; filter: saturate(.86); }
+    .flow-node.is-active { opacity: 1; filter: saturate(1.14) drop-shadow(0 0 16px rgba(88, 214, 255, .18)); transform: translateY(-3px); }
+    .node-card { fill: rgba(14, 31, 48, .97); stroke: rgba(189, 216, 244, .18); stroke-width: 1.2; }
+    .flow-node.is-active .node-card { stroke: rgba(88, 214, 255, .72); stroke-width: 1.8; }
+    .flow-view[data-flow="action"] .flow-node.is-active { filter: saturate(1.14) drop-shadow(0 0 16px rgba(255, 122, 138, .17)); }
+    .flow-view[data-flow="action"] .flow-node.is-active .node-card { stroke: rgba(255, 122, 138, .72); }
+    .flow-view[data-flow="planning"] .flow-node.is-active { filter: saturate(1.14) drop-shadow(0 0 16px rgba(255, 200, 92, .17)); }
+    .flow-view[data-flow="planning"] .flow-node.is-active .node-card { stroke: rgba(255, 200, 92, .72); }
+    .node-title { fill: var(--text); font-size: 15px; font-weight: 680; }
+    .node-title.tight { font-size: 13.5px; }
+    .node-title.micro { font-size: 12.5px; }
+    .node-meaning { fill: #d6e3f2; font-size: 11.5px; font-weight: 620; }
+    .node-role { fill: var(--muted); font-size: 10px; }
+    .node-tech { fill: var(--faint); font-size: 9.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .node-kicker { fill: var(--faint); font-size: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+    .term-cyan { fill: var(--cyan); }
+    .term-violet { fill: var(--violet); }
+    .term-mint { fill: var(--mint); }
+    .term-amber { fill: var(--amber); }
+    .term-coral { fill: var(--coral); }
+    .port { fill: #07111f; stroke-width: 2; }
+    .port-cyan { stroke: var(--cyan); }
+    .port-violet { stroke: var(--violet); }
+    .port-mint { stroke: var(--mint); }
+    .port-amber { stroke: var(--amber); }
+    .port-coral { stroke: var(--coral); }
+
+    .flow-edge { fill: none; stroke: rgba(149, 173, 202, .21); stroke-width: 2; opacity: .34; transition: stroke .3s ease, opacity .3s ease; }
+    .flow-edge.is-past { opacity: .58; }
+    .flow-edge.is-active { opacity: 1; stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: 8 10; animation: edge-flow 1.1s linear infinite; filter: drop-shadow(0 0 6px rgba(88, 214, 255, .38)); }
+    .flow-view[data-flow="action"] .flow-edge.is-active { stroke: var(--coral); filter: drop-shadow(0 0 6px rgba(255, 122, 138, .36)); }
+    .flow-view[data-flow="planning"] .flow-edge.is-active { stroke: var(--amber); filter: drop-shadow(0 0 6px rgba(255, 200, 92, .36)); }
+    .flow-edge.target.is-active { stroke: var(--mint); filter: drop-shadow(0 0 6px rgba(70, 230, 168, .32)); }
+    .flow-edge.latent.is-active { stroke: var(--violet); filter: drop-shadow(0 0 6px rgba(155, 123, 255, .34)); }
+    .flow-edge.loop { stroke-dasharray: 5 8; }
+    .edge-label { fill: var(--faint); font-size: 9.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .flow-label { fill: var(--faint); font-size: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+    @keyframes edge-flow { to { stroke-dashoffset: -36; } }
+
+    .detail-panel { min-width: 0; padding: 29px 27px; background: rgba(8, 19, 32, .8); }
+    .detail-flow { display: inline-flex; align-items: center; min-height: 25px; padding: 0 9px; border: 1px solid rgba(88, 214, 255, .25); border-radius: 999px; color: var(--cyan); background: rgba(88, 214, 255, .06); font: 650 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+    .detail-label { margin-top: 18px; color: var(--faint); font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .09em; text-transform: uppercase; }
+    .detail-panel h2 { margin: 10px 0 4px; font-size: 27px; line-height: 1.13; letter-spacing: -.03em; }
+    .detail-meaning { margin: 0 0 12px; color: #d6e3f2; font-size: 14px; font-weight: 620; }
+    .detail-summary { min-height: 92px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.72; }
+    .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 20px 0 10px; }
+    .io-item { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .025); }
+    .io-item span { display: block; color: var(--faint); font-size: 10px; margin-bottom: 6px; }
+    .io-item strong { display: block; color: var(--text); font-size: 12px; line-height: 1.45; overflow-wrap: break-word; }
+    .role-box { margin: 10px 0 0; padding: 12px 13px; border: 1px solid rgba(155, 123, 255, .2); border-radius: 12px; background: rgba(155, 123, 255, .045); }
+    .role-box span { display: block; margin-bottom: 6px; color: var(--faint); font-size: 10px; }
+    .role-box strong { color: var(--violet); font-size: 12px; line-height: 1.5; }
+    .detail-evidence { margin-top: 20px; padding-top: 19px; border-top: 1px solid rgba(255, 255, 255, .08); }
+    .detail-evidence h3 { margin: 0 0 9px; font-size: 13px; }
+    .detail-evidence p { margin: 0 0 11px; color: var(--muted); font-size: 12px; line-height: 1.62; }
+    .detail-evidence a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cyan); text-decoration: none; font-size: 12px; }
+    .detail-evidence a:hover { text-decoration: underline; }
+    .status-line { display: flex; align-items: center; gap: 8px; margin-top: 20px; color: var(--faint); font-size: 11px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgba(70, 230, 168, .5); }
+
+    .step-strip { display: grid; gap: 1px; border-top: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .06); }
+    .step-button { position: relative; min-height: 88px; padding: 14px; border: 0; background: #091522; color: var(--faint); text-align: left; cursor: pointer; }
+    .step-button:hover { background: #0d1b2b; color: var(--muted); }
+    .step-button.is-active { background: linear-gradient(180deg, rgba(88, 214, 255, .12), #0d1b2b); color: var(--text); }
+    .stage[data-current-flow="action"] .step-button.is-active { background: linear-gradient(180deg, rgba(255, 122, 138, .12), #0d1b2b); }
+    .stage[data-current-flow="planning"] .step-button.is-active { background: linear-gradient(180deg, rgba(255, 200, 92, .12), #0d1b2b); }
+    .step-button.is-active::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cyan); box-shadow: 0 0 14px rgba(88, 214, 255, .48); }
+    .stage[data-current-flow="action"] .step-button.is-active::before { background: var(--coral); }
+    .stage[data-current-flow="planning"] .step-button.is-active::before { background: var(--amber); }
+    .step-index { display: block; margin-bottom: 7px; font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .step-name { display: block; font-size: 11px; font-weight: 650; line-height: 1.38; }
+
+    .caption { display: flex; justify-content: space-between; gap: 22px; margin: 20px 4px 0; color: var(--faint); font-size: 12px; line-height: 1.6; }
+    .caption strong { color: var(--muted); font-weight: 600; }
+    .content-stack { display: grid; gap: 24px; margin-top: 70px; }
+    .learning-section { padding: 30px; border: 1px solid rgba(255, 255, 255, .085); border-radius: 24px; background: linear-gradient(145deg, rgba(19, 37, 58, .7), rgba(8, 19, 32, .78)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .section-kicker { margin: 0 0 8px; color: var(--cyan); font: 600 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .section-heading h2 { margin: 0; font-size: clamp(25px, 3vw, 36px); line-height: 1.15; letter-spacing: -.035em; }
+    .section-heading > p { max-width: 620px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+    .provenance-grid { display: grid; grid-template-columns: 1.18fr 1fr 1fr; gap: 12px; }
+    .source-card { position: relative; min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .025); }
+    .source-card.paper { border-color: rgba(70, 230, 168, .27); background: rgba(70, 230, 168, .035); }
+    .source-label { display: block; color: var(--faint); font: 650 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .07em; }
+    .source-card.paper .source-label { color: var(--mint); }
+    .source-card h3 { margin: 10px 0 6px; font-size: 18px; }
+    .source-card > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .source-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 5px; color: var(--cyan); text-decoration: none; font-size: 11px; font-weight: 650; }
+    .source-link:hover { text-decoration: underline; }
+    .metric-list { display: grid; gap: 9px; margin: 18px 0 0; }
+    .metric-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-top: 9px; border-top: 1px solid var(--line); }
+    .metric-row span { color: var(--muted); font-size: 11px; }
+    .metric-row strong { color: var(--text); font: 680 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+    .source-card.paper .metric-row strong { color: var(--mint); }
+    .source-note { margin: 17px 0 0; color: var(--faint); font-size: 11px; line-height: 1.62; }
+
+    .window-grid { display: grid; grid-template-columns: 1fr 54px 1fr; gap: 12px; align-items: stretch; }
+    .window-card { padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255, 255, 255, .025); }
+    .window-card h3 { margin: 11px 0 8px; font-size: 18px; }
+    .window-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.68; }
+    .window-value { color: var(--violet); font: 680 clamp(26px, 3vw, 39px)/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.04em; }
+    .window-card.code .window-value { color: var(--coral); }
+    .window-card.code .window-value { font-size: clamp(21px, 2.35vw, 32px); }
+    .source-separator { display: grid; place-items: center; color: var(--faint); font: 650 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; }
+    .technical-note { margin-top: 14px; padding: 15px 17px; border: 1px solid rgba(255, 200, 92, .2); border-radius: 14px; background: rgba(255, 200, 92, .035); color: var(--muted); font-size: 12px; line-height: 1.68; }
+    .technical-note strong { color: var(--amber); }
+
+    .boundary-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, .6fr); gap: 14px; }
+    .boundary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .boundary-card {
+      --boundary-color: var(--mint);
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid color-mix(in srgb, var(--boundary-color), transparent 76%);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--boundary-color), transparent 96%);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .boundary-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--boundary-color), transparent 52%); }
+    .boundary-card[aria-pressed="true"] { border-color: var(--boundary-color); background: color-mix(in srgb, var(--boundary-color), transparent 91%); }
+    .boundary-card[data-tone="amber"] { --boundary-color: var(--amber); }
+    .boundary-card[data-tone="coral"] { --boundary-color: var(--coral); }
+    .boundary-card[data-tone="violet"] { --boundary-color: var(--violet); }
+    .boundary-card small { display: block; color: var(--boundary-color); font: 650 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .boundary-card strong { display: block; margin: 9px 0 6px; font-size: 15px; line-height: 1.35; }
+    .boundary-card span { display: block; color: var(--muted); font-size: 11px; line-height: 1.52; }
+    .boundary-detail { min-width: 0; padding: 23px; border: 1px solid rgba(155, 123, 255, .24); border-radius: 18px; background: rgba(155, 123, 255, .045); }
+    .boundary-detail small { color: var(--violet); font: 650 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .07em; }
+    .boundary-detail h3 { margin: 12px 0 9px; font-size: 20px; }
+    .boundary-detail p { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .boundary-detail a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cyan); text-decoration: none; font-size: 12px; }
+    .boundary-detail a:hover { text-decoration: underline; }
+
+    .result-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    .result-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255, 255, 255, .025); }
+    .result-card small { color: var(--faint); font: 650 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .result-value { display: block; margin: 12px 0 8px; color: var(--cyan); font: 700 clamp(25px, 3vw, 38px)/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.05em; }
+    .result-card:nth-child(2) .result-value { color: var(--violet); }
+    .result-card:nth-child(3) .result-value { color: var(--mint); }
+    .result-card:nth-child(4) .result-value { color: var(--amber); }
+    .result-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .section-footnote { margin: 17px 0 0; color: var(--faint); font-size: 12px; line-height: 1.62; }
+
+    @media (max-width: 1420px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-links { justify-content: flex-start; }
+      .term-rail { grid-template-columns: repeat(3, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-wrap { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+      .detail-panel { min-height: 390px; }
+      .detail-summary { min-height: 0; }
+      .result-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 980px) {
+      .version-boundary { grid-template-columns: 1fr; gap: 9px; }
+      .version-arrow { min-height: 25px; transform: rotate(90deg); }
+      .version-arrow.separate { transform: none; }
+      .provenance-grid { grid-template-columns: 1fr; }
+      .boundary-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      .topbar { padding: 0 16px; }
+      .top-meta { display: none; }
+      main { width: min(100% - 24px, 1700px); padding-top: 40px; }
+      h1 { font-size: 36px; line-height: 1.03; }
+      .flow-tabs { grid-template-columns: 1fr; }
+      .flow-tab { min-height: 65px; }
+      .toolbar { align-items: flex-start; }
+      .toolbar-group { width: 100%; }
+      .tool-button { flex: 1 1 auto; }
+      .toolbar-group[aria-label="学习层级"] { display: grid; grid-template-columns: auto 1fr 1fr; }
+      .workspace { min-height: 0; }
+      .canvas-wrap { overflow: visible; padding: 17px; }
+      .flow-view { display: none !important; }
+      .mobile-flow:not([hidden]) { display: grid; gap: 12px; }
+      .mobile-card {
+        --mobile-color: var(--cyan);
+        position: relative;
+        width: 100%;
+        padding: 17px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: rgba(13, 27, 42, .84);
+        color: var(--muted);
+        text-align: left;
+        opacity: .54;
+        cursor: pointer;
+        transition: opacity .25s ease, border-color .25s ease, background .25s ease;
+      }
+      .mobile-flow[data-flow="action"] .mobile-card { --mobile-color: var(--coral); }
+      .mobile-flow[data-flow="planning"] .mobile-card { --mobile-color: var(--amber); }
+      .mobile-card::after { content: "↓"; position: absolute; left: 50%; bottom: -19px; z-index: 2; color: var(--faint); transform: translateX(-50%); font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mobile-card:last-child::after { display: none; }
+      .mobile-card.is-past { opacity: .82; }
+      .mobile-card.is-active { opacity: 1; border-color: var(--mobile-color); background: color-mix(in srgb, var(--mobile-color), transparent 92%); }
+      .mobile-card small { display: block; margin-bottom: 7px; color: var(--faint); font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+      .mobile-card strong { display: block; color: var(--mobile-color); font-size: 14px; overflow-wrap: break-word; }
+      .mobile-card span { display: block; margin-top: 6px; color: #d6e3f2; font-size: 12px; font-weight: 620; }
+      .mobile-card em { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; font-style: normal; }
+      .detail-panel { padding: 24px 20px; min-height: 0; }
+      .step-strip { grid-template-columns: 1fr 1fr !important; }
+      .step-button { min-height: 78px; }
+      .caption { flex-direction: column; }
+      .term-rail { grid-template-columns: 1fr 1fr; }
+      .term-card { min-height: 84px; }
+      .learning-section { padding: 22px 18px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .window-grid, .boundary-grid, .result-grid { grid-template-columns: 1fr; }
+      .source-separator { min-height: 32px; }
+    }
+    @media (max-width: 410px) {
+      .term-rail { grid-template-columns: 1fr; }
+      .io-grid { grid-template-columns: 1fr; }
+      .step-counter { min-width: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell" id="app">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span>World Model Atlas</a>
+      <div class="top-meta"><span>JEPA 路线</span><span>V-JEPA 2 · 2025</span><span>论文 + 官方代码已核验</span></div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Understanding · Prediction · Planning</p>
+          <h1 id="page-title"><span class="title-line">从可预测的视频表征，</span><span class="title-line">到持续重规划的机器人动作。</span></h1>
+          <p class="hero-copy"><strong>V-JEPA 2</strong> 从大规模视频学习 latent representation；<strong>V-JEPA 2-AC</strong> 冻结视觉 Encoder，再用机器人轨迹学习动作对未来表征的影响；部署时由 <strong>CEM + MPC</strong> 在内部评估候选动作，并根据新观测反复规划。</p>
+        </div>
+        <div class="hero-links">
+          <a class="link-chip" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">论文 ↗</a>
+          <a class="link-chip" href="https://github.com/facebookresearch/vjepa2/tree/204698b45b3712590f06245fbfba32d3be539812" target="_blank" rel="noreferrer">审计提交 ↗</a>
+          <a class="link-chip" href="https://ai.meta.com/research/vjepa/" target="_blank" rel="noreferrer">Meta 研究页 ↗</a>
+        </div>
+      </section>
+
+      <section class="version-boundary" aria-label="V-JEPA 2 版本与组件边界">
+        <article class="version-card">
+          <small>STAGE A · ACTION-FREE</small>
+          <h2>V-JEPA 2</h2>
+          <p>互联网视频 / 图像预训练。学习视频表征与 masked latent prediction，不接收机器人 Action。</p>
+        </article>
+        <div class="version-arrow" aria-hidden="true">→</div>
+        <article class="version-card ac">
+          <small>STAGE B · ACTION-CONDITIONED</small>
+          <h2>V-JEPA 2-AC</h2>
+          <p>冻结 V-JEPA 2 Encoder，用 DROID 轨迹训练独立的 300M AC Predictor，支持动作条件 rollout。</p>
+        </article>
+        <div class="version-arrow separate" aria-hidden="true">独立<br>后续版本</div>
+        <article class="version-card future">
+          <small>OUT OF SCOPE · LATER RELEASE</small>
+          <h2>V-JEPA 2.1</h2>
+          <p>后续版本。本页不引入其 dense predictive loss、配置或机器人改进结果。</p>
+        </article>
+      </section>
+
+      <nav class="term-rail" aria-label="V-JEPA 2 重点术语">
+        <button class="term-card" type="button" data-term-flow="representation" data-term-node="repInput" data-tone="cyan"><strong>Action-free Pretraining</strong><span>无动作条件预训练</span><em>从公开视频学习可复用表征</em></button>
+        <button class="term-card" type="button" data-term-flow="representation" data-term-node="repPredictor" data-tone="violet"><strong>Pretraining Predictor</strong><span>预训练预测器</span><em>预测被遮挡位置的 latent features</em></button>
+        <button class="term-card" type="button" data-term-flow="action" data-term-node="frozenEncoder" data-tone="mint"><strong>Frozen Feature Encoder</strong><span>冻结特征编码器</span><em>将机器人画面转为 feature maps</em></button>
+        <button class="term-card" type="button" data-term-flow="action" data-term-node="acPredictor" data-tone="coral"><strong>AC Predictor</strong><span>动作条件预测器</span><em>根据状态与动作推演未来表征</em></button>
+        <button class="term-card" type="button" data-term-flow="planning" data-term-node="cemUpdate" data-tone="amber"><strong>Cross-Entropy Method</strong><span>交叉熵方法</span><em>采样、筛选并更新动作分布</em></button>
+        <button class="term-card" type="button" data-term-flow="planning" data-term-node="observeReplan" data-tone="violet"><strong>Model Predictive Control</strong><span>模型预测控制</span><em>执行一步、重新观测、继续规划</em></button>
+      </nav>
+
+      <section class="stage" id="flowStage" data-current-flow="representation" aria-label="V-JEPA 2 三视图交互流程">
+        <div class="flow-tabs" role="tablist" aria-label="选择学习流程">
+          <button class="flow-tab" id="representationTab" type="button" role="tab" data-flow="representation" aria-selected="true" aria-controls="representationFlow"><small>01 · V-JEPA 2</small><strong>Learn Representation</strong><span>学习视频表征</span></button>
+          <button class="flow-tab" id="actionTab" type="button" role="tab" data-flow="action" aria-selected="false" aria-controls="actionFlow"><small>02 · V-JEPA 2-AC</small><strong>Learn Action Effects</strong><span>学习动作后果</span></button>
+          <button class="flow-tab" id="planningTab" type="button" role="tab" data-flow="planning" aria-selected="false" aria-controls="planningFlow"><small>03 · CEM + MPC</small><strong>Plan in Closed Loop</strong><span>闭环规划</span></button>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group" aria-label="步骤播放控制">
+            <button class="tool-button" id="prevStep" type="button" aria-label="上一步">Previous · 上一步</button>
+            <button class="tool-button play-button" id="playPause" type="button" aria-label="播放流程">Play · 播放</button>
+            <button class="tool-button" id="nextStep" type="button" aria-label="下一步">Next · 下一步</button>
+            <span class="step-counter" id="stepCounter">01 / 06</span>
+          </div>
+          <div class="toolbar-group" aria-label="学习层级">
+            <span class="toolbar-label">层级</span>
+            <button class="tool-button view-toggle" id="beginnerMode" type="button" data-level="beginner" aria-pressed="true">初学</button>
+            <button class="tool-button view-toggle" id="technicalMode" type="button" data-level="technical" aria-pressed="false">技术</button>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="canvas-wrap">
+            <div class="flow-view" id="representationFlow" data-flow="representation" role="tabpanel" aria-labelledby="representationTab">
+              <svg class="canvas" viewBox="0 0 1440 720" role="img" aria-labelledby="rep-flow-title rep-flow-desc">
+                <title id="rep-flow-title">V-JEPA 2 表征学习流程</title>
+                <desc id="rep-flow-desc">互联网视频和图像经过 Tubelet 切分与遮挡，在线编码器处理上下文，预训练预测器估计被遮挡位置的特征。EMA 目标编码器从完整输入生成参照，并用特征空间 L1 对齐。</desc>
+                <defs>
+                  <marker id="rep-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#7e91a8"/></marker>
+                </defs>
+
+                <text class="flow-label" x="35" y="46">V-JEPA 2 · ACTION-FREE PRETRAINING · GRADIENT BRANCH + EMA TARGET BRANCH</text>
+                <path class="flow-edge" data-edge-step="2" d="M215 315C235 315 244 315 265 315" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge" data-edge-step="3" d="M465 285C485 248 492 205 505 180" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="4" d="M715 180C730 180 737 180 750 180" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="4" d="M970 180C986 180 993 180 1010 180" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge target" data-edge-step="5" d="M155 390C250 555 520 575 745 525" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge target loop" data-edge-step="5" d="M610 260C610 365 730 390 825 445" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge target" data-edge-step="5" d="M965 525C982 525 992 525 1010 525" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="6" d="M1200 180C1232 190 1243 245 1243 285" marker-end="url(#rep-arrow)"/>
+                <path class="flow-edge target" data-edge-step="6" d="M1200 525C1235 512 1243 452 1243 435" marker-end="url(#rep-arrow)"/>
+                <text class="edge-label" x="544" y="158">context features</text>
+                <text class="edge-label technical-only" x="770" y="151">mask tokens + positions</text>
+                <text class="edge-label" x="400" y="572">完整输入 · stop-gradient target branch</text>
+                <text class="edge-label technical-only" x="625" y="363">EMA parameters · no gradient</text>
+                <text class="edge-label technical-only" x="1188" y="251">predicted</text>
+                <text class="edge-label technical-only" x="1187" y="482">target</text>
+
+                <g class="flow-node" data-step="1" data-node="repInput" role="button" tabindex="0" aria-label="Internet Video and Image 互联网视频与图像">
+                  <rect class="node-card" x="35" y="240" width="180" height="150" rx="18"/>
+                  <text class="node-kicker" x="55" y="270">01 · INPUT</text>
+                  <text class="node-title term-cyan" x="55" y="301">Internet Video / Image</text>
+                  <text class="node-meaning" x="55" y="327">互联网视频 / 图像</text>
+                  <text class="node-role" x="55" y="351">提供无动作标注的视觉经验</text>
+                  <text class="node-tech technical-only" x="55" y="373">VideoMix22M · 22M samples</text>
+                  <circle class="port port-cyan" cx="215" cy="315" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="2" data-node="tubeMask" role="button" tabindex="0" aria-label="Tubelet Tokens and Mask 时空标记与遮挡">
+                  <rect class="node-card" x="265" y="240" width="200" height="150" rx="18"/>
+                  <text class="node-kicker" x="285" y="270">02 · TOKENIZE + MASK</text>
+                  <text class="node-title term-violet" x="285" y="301">Tubelet Tokens + Mask</text>
+                  <text class="node-meaning" x="285" y="327">时空标记 + 遮挡</text>
+                  <text class="node-role" x="285" y="351">划分 Context 与待预测位置</text>
+                  <text class="node-tech technical-only" x="285" y="373">patch 16 · tubelet 2</text>
+                  <circle class="port port-cyan" cx="265" cy="315" r="5"/>
+                  <circle class="port port-violet" cx="465" cy="285" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="3" data-node="onlineEncoder" role="button" tabindex="0" aria-label="Online Video Encoder 在线视频编码器">
+                  <rect class="node-card" x="505" y="100" width="210" height="160" rx="18"/>
+                  <text class="node-kicker" x="525" y="130">03 · ONLINE NETWORK</text>
+                  <text class="node-title term-cyan" x="525" y="163">Online Video Encoder</text>
+                  <text class="node-meaning" x="525" y="189">在线视频编码器</text>
+                  <text class="node-role" x="525" y="213">编码可见 Context Tokens</text>
+                  <text class="node-tech technical-only" x="525" y="237">ViT-g · gradient updated</text>
+                  <circle class="port port-cyan" cx="505" cy="180" r="5"/>
+                  <circle class="port port-violet" cx="715" cy="180" r="5"/>
+                  <circle class="port port-mint" cx="610" cy="260" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="4" data-node="repPredictor" role="button" tabindex="0" aria-label="Pretraining Predictor 预训练预测器">
+                  <rect class="node-card" x="750" y="100" width="220" height="160" rx="18"/>
+                  <text class="node-kicker" x="770" y="130">04 · LATENT PREDICTION</text>
+                  <text class="node-title term-violet" x="770" y="163">Pretraining Predictor</text>
+                  <text class="node-meaning" x="770" y="189">预训练预测器</text>
+                  <text class="node-role" x="770" y="213">估计遮挡位置的目标特征</text>
+                  <text class="node-tech technical-only" x="770" y="237">22M · 12L · 12H · dim 384</text>
+                  <circle class="port port-violet" cx="750" cy="180" r="5"/>
+                  <circle class="port port-violet" cx="970" cy="180" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="4" data-node="predictedFeatures" role="button" tabindex="0" aria-label="Predicted Masked Features 预测遮挡特征">
+                  <rect class="node-card" x="1010" y="105" width="190" height="150" rx="18"/>
+                  <text class="node-kicker" x="1030" y="135">PREDICTED LATENT</text>
+                  <text class="node-title term-violet" x="1030" y="168">Predicted Features</text>
+                  <text class="node-meaning" x="1030" y="194">预测遮挡特征</text>
+                  <text class="node-role" x="1030" y="218">核心训练链的预测输出</text>
+                  <text class="node-tech technical-only" x="1030" y="239">masked positions only</text>
+                  <circle class="port port-violet" cx="1010" cy="180" r="5"/>
+                  <circle class="port port-violet" cx="1200" cy="180" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="5" data-node="emaEncoder" role="button" tabindex="0" aria-label="EMA Target Encoder 指数移动平均目标编码器">
+                  <rect class="node-card" x="745" y="445" width="220" height="160" rx="18" stroke-dasharray="6 5"/>
+                  <text class="node-kicker" x="765" y="475">05 · EMA · NO GRADIENT</text>
+                  <text class="node-title term-mint" x="765" y="508">EMA Target Encoder</text>
+                  <text class="node-meaning" x="765" y="534">EMA 目标编码器</text>
+                  <text class="node-role" x="765" y="558">从完整输入产生稳定训练参照</text>
+                  <text class="node-tech technical-only" x="765" y="582">momentum 0.99925</text>
+                  <circle class="port port-mint" cx="745" cy="525" r="5"/>
+                  <circle class="port port-mint" cx="965" cy="525" r="5"/>
+                  <circle class="port port-mint" cx="825" cy="445" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="5" data-node="targetFeatures" role="button" tabindex="0" aria-label="Target Features 目标特征">
+                  <rect class="node-card" x="1010" y="450" width="190" height="150" rx="18"/>
+                  <text class="node-kicker" x="1030" y="480">TARGET LATENT</text>
+                  <text class="node-title term-mint" x="1030" y="513">Target Features</text>
+                  <text class="node-meaning" x="1030" y="539">目标特征</text>
+                  <text class="node-role" x="1030" y="563">为预测分支提供 L1 参照</text>
+                  <text class="node-tech technical-only" x="1030" y="584">LayerNorm before loss</text>
+                  <circle class="port port-mint" cx="1010" cy="525" r="5"/>
+                  <circle class="port port-mint" cx="1200" cy="525" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="6" data-node="featureL1" role="button" tabindex="0" aria-label="Feature-space L1 特征空间 L1 误差">
+                  <rect class="node-card" x="1230" y="285" width="180" height="150" rx="18"/>
+                  <text class="node-kicker" x="1250" y="315">06 · OBJECTIVE</text>
+                  <text class="node-title term-amber" x="1250" y="348">Feature-space L1</text>
+                  <text class="node-meaning" x="1250" y="374">特征空间 L1</text>
+                  <text class="node-role" x="1250" y="398">对齐预测与目标 features</text>
+                  <text class="node-tech technical-only" x="1250" y="419">loss_exp 1.0</text>
+                  <circle class="port port-violet" cx="1243" cy="285" r="5"/>
+                  <circle class="port port-mint" cx="1243" cy="435" r="5"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="flow-view" id="actionFlow" data-flow="action" role="tabpanel" aria-labelledby="actionTab" hidden>
+              <svg class="canvas" viewBox="0 0 1440 720" role="img" aria-labelledby="action-flow-title action-flow-desc">
+                <title id="action-flow-title">V-JEPA 2-AC 动作条件后训练流程</title>
+                <desc id="action-flow-desc">机器人 RGB 帧由冻结的 V-JEPA 2 Encoder 编码，视觉特征、七维末端状态与七维动作分别投影，再由块因果动作条件预测器预测未来特征图，并计算教师强制与两步推演损失。</desc>
+                <defs>
+                  <marker id="action-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#7e91a8"/></marker>
+                </defs>
+
+                <text class="flow-label" x="35" y="46">V-JEPA 2-AC · ACTION-CONDITIONED POST-TRAINING · FROZEN VISUAL ENCODER</text>
+                <path class="flow-edge" data-edge-step="2" d="M225 155C245 155 260 155 285 155" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="4" d="M510 155C560 155 590 235 620 290" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge" data-edge-step="4" d="M255 375C390 375 465 375 555 375" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge" data-edge-step="4" d="M255 585C405 585 485 455 555 420" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge" data-edge-step="5" d="M775 375C795 375 810 355 835 345" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="6" d="M1070 345C1090 345 1100 345 1120 345" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge target" data-edge-step="6" d="M1248 420C1248 448 1248 470 1248 500" marker-end="url(#action-arrow)"/>
+                <path class="flow-edge target loop" data-edge-step="6" d="M400 235C545 685 880 705 1120 590" marker-end="url(#action-arrow)"/>
+                <text class="edge-label" x="310" y="137">frozen feature maps</text>
+                <text class="edge-label" x="345" y="358">state tokens</text>
+                <text class="edge-label" x="385" y="548">action tokens</text>
+                <text class="edge-label technical-only" x="791" y="323">time-interleaved sequence</text>
+                <text class="edge-label technical-only" x="695" y="686">future frozen feature maps · training targets</text>
+
+                <g class="flow-node" data-step="1" data-node="robotFrames" role="button" tabindex="0" aria-label="Robot RGB Frames 机器人 RGB 帧">
+                  <rect class="node-card" x="35" y="85" width="190" height="145" rx="18"/>
+                  <text class="node-kicker" x="55" y="115">01 · OBSERVATION</text>
+                  <text class="node-title term-cyan" x="55" y="147">Robot RGB Frames</text>
+                  <text class="node-meaning" x="55" y="173">机器人 RGB 帧</text>
+                  <text class="node-role" x="55" y="197">提供当前与历史视觉观测</text>
+                  <text class="node-tech technical-only" x="55" y="218">DROID · left external camera</text>
+                  <circle class="port port-cyan" cx="225" cy="155" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="2" data-node="frozenEncoder" role="button" tabindex="0" aria-label="Frozen V-JEPA 2 Feature Encoder 冻结特征编码器">
+                  <rect class="node-card" x="285" y="80" width="225" height="155" rx="18" stroke-dasharray="6 5"/>
+                  <text class="node-kicker" x="305" y="110">02 · FROZEN · NO GRAD</text>
+                  <text class="node-title tight term-mint" x="305" y="142">Frozen V-JEPA 2 Encoder</text>
+                  <text class="node-meaning" x="305" y="168">冻结的 V-JEPA 2 编码器</text>
+                  <text class="node-role" x="305" y="192">将机器人画面变成 feature maps</text>
+                  <text class="node-tech technical-only" x="305" y="216">copied Target Encoder · no_grad</text>
+                  <circle class="port port-cyan" cx="285" cy="155" r="5"/>
+                  <circle class="port port-mint" cx="510" cy="155" r="5"/>
+                  <circle class="port port-mint" cx="400" cy="235" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="3" data-node="eeState" role="button" tabindex="0" aria-label="End-effector State 末端执行器状态">
+                  <rect class="node-card" x="35" y="305" width="220" height="145" rx="18"/>
+                  <text class="node-kicker" x="55" y="335">03A · ROBOT STATE</text>
+                  <text class="node-title tight term-cyan" x="55" y="367">7D End-effector State</text>
+                  <text class="node-meaning" x="55" y="393">七维末端执行器状态</text>
+                  <text class="node-role" x="55" y="417">描述位置、姿态与夹爪开合</text>
+                  <text class="node-tech technical-only" x="55" y="438">3 pos + 3 Euler + 1 gripper</text>
+                  <circle class="port port-cyan" cx="255" cy="375" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="3" data-node="deltaAction" role="button" tabindex="0" aria-label="7D Delta Action 七维增量动作">
+                  <rect class="node-card" x="35" y="515" width="220" height="145" rx="18"/>
+                  <text class="node-kicker" x="55" y="545">03B · ACTION</text>
+                  <text class="node-title term-coral" x="55" y="577">7D Delta Action</text>
+                  <text class="node-meaning" x="55" y="603">七维增量动作</text>
+                  <text class="node-role" x="55" y="627">描述相邻末端状态的变化</text>
+                  <text class="node-tech technical-only" x="55" y="648">Δ position · rotation · gripper</text>
+                  <circle class="port port-coral" cx="255" cy="585" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="4" data-node="inputProjections" role="button" tabindex="0" aria-label="Separate Input Projections 独立输入投影">
+                  <rect class="node-card" x="555" y="290" width="220" height="170" rx="18"/>
+                  <text class="node-kicker" x="575" y="320">04 · ALIGN DIMENSIONS</text>
+                  <text class="node-title term-violet" x="575" y="352">Separate Projections</text>
+                  <text class="node-meaning" x="575" y="378">独立输入投影</text>
+                  <text class="node-role" x="575" y="402">对齐视觉、状态与动作 tokens</text>
+                  <text class="node-tech technical-only" x="575" y="426">state 7→1024 · action 7→1024</text>
+                  <text class="node-tech technical-only" x="575" y="444">use_extrinsics: false</text>
+                  <circle class="port port-violet" cx="555" cy="375" r="5"/>
+                  <circle class="port port-violet" cx="775" cy="375" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="5" data-node="acPredictor" role="button" tabindex="0" aria-label="Block-causal AC Predictor 块因果动作条件预测器">
+                  <rect class="node-card" x="835" y="245" width="235" height="190" rx="18"/>
+                  <text class="node-kicker" x="855" y="275">05 · ACTION-CONDITIONED</text>
+                  <text class="node-title tight term-coral" x="855" y="307">Block-causal AC Predictor</text>
+                  <text class="node-meaning" x="855" y="333">块因果动作条件预测器</text>
+                  <text class="node-role" x="855" y="357">读取当前与历史，预测未来表征</text>
+                  <text class="node-tech technical-only" x="855" y="383">300M · 24L · 16H · dim 1024</text>
+                  <text class="node-tech technical-only" x="855" y="405">frame-causal · 3D-RoPE</text>
+                  <circle class="port port-coral" cx="835" cy="345" r="5"/>
+                  <circle class="port port-coral" cx="1070" cy="345" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="6" data-node="futureFeatures" role="button" tabindex="0" aria-label="Predicted Future Feature Maps 预测未来特征图">
+                  <rect class="node-card" x="1120" y="245" width="255" height="175" rx="18"/>
+                  <text class="node-kicker" x="1140" y="275">06A · LATENT FUTURE</text>
+                  <text class="node-title tight term-violet" x="1140" y="307">Predicted Future Feature Maps</text>
+                  <text class="node-meaning" x="1140" y="333">预测未来特征图</text>
+                  <text class="node-role" x="1140" y="357">表示候选动作对应的视觉未来</text>
+                  <text class="node-tech technical-only" x="1140" y="381">autoregressive latent rollout</text>
+                  <circle class="port port-violet" cx="1120" cy="345" r="5"/>
+                  <circle class="port port-violet" cx="1248" cy="420" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="6" data-node="acLoss" role="button" tabindex="0" aria-label="Teacher Forcing and Two-step Rollout Loss 教师强制与两步推演损失">
+                  <rect class="node-card" x="1120" y="500" width="255" height="155" rx="18"/>
+                  <text class="node-kicker" x="1140" y="530">06B · TRAINING OBJECTIVE</text>
+                  <text class="node-title term-amber" x="1140" y="562">Teacher Forcing + Rollout</text>
+                  <text class="node-meaning" x="1140" y="588">教师强制 + 两步推演损失</text>
+                  <text class="node-role" x="1140" y="612">同时约束单步与递归预测误差</text>
+                  <text class="node-tech technical-only" x="1140" y="636">1× L1 + 1× L1 · auto_steps 2</text>
+                  <circle class="port port-mint" cx="1120" cy="590" r="5"/>
+                  <circle class="port port-amber" cx="1248" cy="500" r="5"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="flow-view" id="planningFlow" data-flow="planning" role="tabpanel" aria-labelledby="planningTab" hidden>
+              <svg class="canvas" viewBox="0 0 1440 720" role="img" aria-labelledby="plan-flow-title plan-flow-desc">
+                <title id="plan-flow-title">CEM 与 MPC 闭环规划流程</title>
+                <desc id="plan-flow-desc">当前帧与目标图像经同一冻结编码器得到表征，CEM 采样候选动作序列，V-JEPA 2-AC 在潜在空间推演未来，以目标特征 L1 代价筛选并更新分布。机器人执行第一步，获取新观测后再次规划。</desc>
+                <defs>
+                  <marker id="plan-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#7e91a8"/></marker>
+                </defs>
+
+                <text class="flow-label" x="35" y="29">DEPLOYMENT · CEM OPTIMIZATION + RECEDING-HORIZON MODEL PREDICTIVE CONTROL</text>
+                <path class="flow-edge" data-edge-step="1" d="M220 150C245 160 250 210 270 235" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge target" data-edge-step="1" d="M220 370C245 360 250 310 270 285" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="3" d="M480 220C595 170 720 170 810 220" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="3" d="M750 110C785 110 790 180 810 220" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="3" d="M750 260C770 260 790 260 810 260" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge latent" data-edge-step="4" d="M1020 260C1040 260 1060 260 1080 260" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge target" data-edge-step="4" d="M480 300C690 420 910 420 1080 300" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="5" d="M1185 335C1185 390 1185 430 1185 485" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge loop" data-edge-step="5" d="M1185 485C1190 425 830 395 650 335" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="6" d="M1080 555C1060 555 1040 555 1020 555" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="7" d="M810 555C790 555 770 555 750 555" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge" data-edge-step="7" d="M540 555C520 555 500 555 480 555" marker-end="url(#plan-arrow)"/>
+                <path class="flow-edge loop" data-edge-step="7" d="M375 485C375 430 375 385 375 335" marker-end="url(#plan-arrow)"/>
+                <text class="edge-label" x="600" y="174">current representation</text>
+                <text class="edge-label" x="754" y="97">current 7D state</text>
+                <text class="edge-label" x="685" y="411">goal representation</text>
+                <text class="edge-label" x="901" y="242">imagined future</text>
+                <text class="edge-label" x="950" y="419">retain low-energy top-k · update Gaussian</text>
+                <text class="edge-label" x="390" y="424">new observation + state → replan</text>
+
+                <g class="flow-node" data-step="1" data-node="currentFrame" role="button" tabindex="0" aria-label="Current Frame 当前画面">
+                  <rect class="node-card" x="30" y="80" width="190" height="140" rx="18"/>
+                  <text class="node-kicker" x="50" y="110">01A · CURRENT</text>
+                  <text class="node-title term-cyan" x="50" y="142">Current Frame</text>
+                  <text class="node-meaning" x="50" y="168">当前画面</text>
+                  <text class="node-role" x="50" y="192">定义机器人此刻的视觉状态</text>
+                  <circle class="port port-cyan" cx="220" cy="150" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="1" data-node="goalImage" role="button" tabindex="0" aria-label="Goal Image 目标图像">
+                  <rect class="node-card" x="30" y="300" width="190" height="140" rx="18"/>
+                  <text class="node-kicker" x="50" y="330">01B · GOAL</text>
+                  <text class="node-title term-mint" x="50" y="362">Goal Image</text>
+                  <text class="node-meaning" x="50" y="388">目标图像</text>
+                  <text class="node-role" x="50" y="412">描述希望达到的视觉状态</text>
+                  <circle class="port port-mint" cx="220" cy="370" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="1" data-node="planEncoder" role="button" tabindex="0" aria-label="Frozen Visual Encoder 冻结视觉编码器">
+                  <rect class="node-card" x="270" y="190" width="210" height="145" rx="18" stroke-dasharray="6 5"/>
+                  <text class="node-kicker" x="290" y="220">01C · SHARED ENCODER</text>
+                  <text class="node-title term-violet" x="290" y="252">Frozen Visual Encoder</text>
+                  <text class="node-meaning" x="290" y="278">冻结视觉编码器</text>
+                  <text class="node-role" x="290" y="302">生成 Current / Goal Features</text>
+                  <text class="node-tech technical-only" x="290" y="323">same V-JEPA 2 feature space</text>
+                  <circle class="port port-cyan" cx="270" cy="235" r="5"/>
+                  <circle class="port port-mint" cx="270" cy="285" r="5"/>
+                  <circle class="port port-violet" cx="480" cy="260" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="1" data-node="currentState" role="button" tabindex="0" aria-label="Current 7D End-effector State 当前七维末端执行器状态">
+                  <rect class="node-card" x="540" y="55" width="210" height="110" rx="16"/>
+                  <text class="node-kicker" x="560" y="80">01D · CURRENT STATE</text>
+                  <text class="node-title micro term-cyan" x="560" y="105">Current End-effector State</text>
+                  <text class="node-meaning" x="560" y="128">当前七维末端状态</text>
+                  <text class="node-role" x="560" y="149">提供 rollout 的机器人初始状态</text>
+                  <circle class="port port-cyan" cx="750" cy="110" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="2" data-node="cemCandidates" role="button" tabindex="0" aria-label="Candidate Action Sequences 候选动作序列">
+                  <rect class="node-card" x="540" y="190" width="210" height="145" rx="18"/>
+                  <text class="node-kicker" x="560" y="220">02 · CEM SAMPLE</text>
+                  <text class="node-title micro term-amber" x="560" y="252">Candidate Action Sequences</text>
+                  <text class="node-meaning" x="560" y="278">候选动作序列</text>
+                  <text class="node-role" x="560" y="302">从当前高斯分布采样控制方案</text>
+                  <text class="node-tech technical-only" x="560" y="323">source-specific counts below</text>
+                  <circle class="port port-amber" cx="750" cy="260" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="3" data-node="latentRollout" role="button" tabindex="0" aria-label="V-JEPA 2-AC Latent Rollout 潜在空间推演">
+                  <rect class="node-card" x="810" y="190" width="210" height="145" rx="18"/>
+                  <text class="node-kicker" x="830" y="220">03 · IMAGINE</text>
+                  <text class="node-title term-coral" x="830" y="252">V-JEPA 2-AC Rollout</text>
+                  <text class="node-meaning" x="830" y="278">动作条件潜在空间推演</text>
+                  <text class="node-role" x="830" y="302">预测各候选方案的未来 features</text>
+                  <text class="node-tech technical-only" x="830" y="323">autoregressive feature rollout</text>
+                  <circle class="port port-coral" cx="810" cy="260" r="5"/>
+                  <circle class="port port-violet" cx="1020" cy="260" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="4" data-node="goalEnergy" role="button" tabindex="0" aria-label="Goal-conditioned L1 Energy 目标条件 L1 代价">
+                  <rect class="node-card" x="1080" y="190" width="210" height="145" rx="18"/>
+                  <text class="node-kicker" x="1100" y="220">04 · SCORE</text>
+                  <text class="node-title term-amber" x="1100" y="252">Goal-conditioned L1</text>
+                  <text class="node-meaning" x="1100" y="278">目标条件 L1 代价</text>
+                  <text class="node-role" x="1100" y="302">度量想象未来与目标表征距离</text>
+                  <text class="node-tech technical-only" x="1100" y="323">L1(final imagined, goal)</text>
+                  <circle class="port port-violet" cx="1080" cy="260" r="5"/>
+                  <circle class="port port-amber" cx="1185" cy="335" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="5" data-node="cemUpdate" role="button" tabindex="0" aria-label="CEM Distribution Update CEM 分布更新">
+                  <rect class="node-card" x="1080" y="485" width="210" height="140" rx="18"/>
+                  <text class="node-kicker" x="1100" y="515">05 · REFINE</text>
+                  <text class="node-title tight term-amber" x="1100" y="547">CEM Distribution Update</text>
+                  <text class="node-meaning" x="1100" y="573">CEM 分布更新</text>
+                  <text class="node-role" x="1100" y="597">用低代价候选更新均值与方差</text>
+                  <circle class="port port-amber" cx="1185" cy="485" r="5"/>
+                  <circle class="port port-amber" cx="1080" cy="555" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="6" data-node="selectedSequence" role="button" tabindex="0" aria-label="Selected Action Sequence 优选动作序列">
+                  <rect class="node-card" x="810" y="485" width="210" height="140" rx="18"/>
+                  <text class="node-kicker" x="830" y="515">06 · SELECT</text>
+                  <text class="node-title tight term-mint" x="830" y="547">Selected Action Sequence</text>
+                  <text class="node-meaning" x="830" y="573">优选动作序列</text>
+                  <text class="node-role" x="830" y="597">输出优化后分布的均值序列</text>
+                  <circle class="port port-amber" cx="1020" cy="555" r="5"/>
+                  <circle class="port port-mint" cx="810" cy="555" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="7" data-node="executeFirst" role="button" tabindex="0" aria-label="Execute First Action 执行第一步动作">
+                  <rect class="node-card" x="540" y="485" width="210" height="140" rx="18"/>
+                  <text class="node-kicker" x="560" y="515">07A · ACT</text>
+                  <text class="node-title term-coral" x="560" y="547">Execute First Action</text>
+                  <text class="node-meaning" x="560" y="573">执行第一步动作</text>
+                  <text class="node-role" x="560" y="597">保留真实反馈修正下一轮规划</text>
+                  <circle class="port port-mint" cx="750" cy="555" r="5"/>
+                  <circle class="port port-coral" cx="540" cy="555" r="5"/>
+                </g>
+
+                <g class="flow-node" data-step="7" data-node="observeReplan" role="button" tabindex="0" aria-label="New Observation and Replan 新观测与重新规划">
+                  <rect class="node-card" x="270" y="485" width="210" height="140" rx="18"/>
+                  <text class="node-kicker" x="290" y="515">07B · CLOSE THE LOOP</text>
+                  <text class="node-title term-cyan" x="290" y="547">Observe + Replan</text>
+                  <text class="node-meaning" x="290" y="573">重新观测 + 再规划</text>
+                  <text class="node-role" x="290" y="597">用新画面 / 状态启动下一周期</text>
+                  <circle class="port port-coral" cx="480" cy="555" r="5"/>
+                  <circle class="port port-cyan" cx="375" cy="485" r="5"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="mobile-flow" data-flow="representation" aria-label="V-JEPA 2 表征学习移动端纵向流程">
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="repInput"><small>01 · INPUT</small><strong>Internet Video / Image</strong><span>互联网视频 / 图像</span><em>提供无动作标注的视觉经验</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="2" data-mobile-node="tubeMask"><small>02 · TOKENIZE + MASK</small><strong>Tubelet Tokens + Mask</strong><span>时空标记 + 遮挡</span><em>划分 Context 与待预测位置</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="3" data-mobile-node="onlineEncoder"><small>03 · ONLINE NETWORK</small><strong>Online Video Encoder</strong><span>在线视频编码器</span><em>编码可见 Context Tokens</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="4" data-mobile-node="repPredictor"><small>04 · LATENT PREDICTION</small><strong>Pretraining Predictor</strong><span>预训练预测器</span><em>估计遮挡位置的目标特征</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="4" data-mobile-node="predictedFeatures"><small>04 · PREDICTED LATENT</small><strong>Predicted Features</strong><span>预测遮挡特征</span><em>形成核心训练链的 latent 输出</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="emaEncoder"><small>05 · EMA TARGET</small><strong>EMA Target Encoder</strong><span>EMA 目标编码器</span><em>从完整输入产生稳定训练参照</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="targetFeatures"><small>05 · TARGET LATENT</small><strong>Target Features</strong><span>目标特征</span><em>为预测分支提供 L1 参照</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="6" data-mobile-node="featureL1"><small>06 · OBJECTIVE</small><strong>Feature-space L1</strong><span>特征空间 L1</span><em>对齐 Predicted 与 Target Features</em></button>
+            </div>
+
+            <div class="mobile-flow" data-flow="action" aria-label="V-JEPA 2-AC 动作条件后训练移动端纵向流程" hidden>
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="robotFrames"><small>01 · OBSERVATION</small><strong>Robot RGB Frames</strong><span>机器人 RGB 帧</span><em>提供当前与历史视觉观测</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="2" data-mobile-node="frozenEncoder"><small>02 · FROZEN</small><strong>Frozen V-JEPA 2 Encoder</strong><span>冻结的 V-JEPA 2 编码器</span><em>将机器人画面变成 feature maps</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="3" data-mobile-node="eeState"><small>03A · ROBOT STATE</small><strong>7D End-effector State</strong><span>七维末端执行器状态</span><em>描述位置、姿态与夹爪开合</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="3" data-mobile-node="deltaAction"><small>03B · ACTION</small><strong>7D Delta Action</strong><span>七维增量动作</span><em>描述相邻末端状态的变化</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="4" data-mobile-node="inputProjections"><small>04 · PROJECT</small><strong>Separate Input Projections</strong><span>独立输入投影</span><em>对齐视觉、状态与动作 tokens</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="acPredictor"><small>05 · PREDICT</small><strong>Block-causal AC Predictor</strong><span>块因果动作条件预测器</span><em>读取当前与历史，预测未来表征</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="6" data-mobile-node="futureFeatures"><small>06A · LATENT FUTURE</small><strong>Predicted Future Feature Maps</strong><span>预测未来特征图</span><em>表示候选动作对应的视觉未来</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="6" data-mobile-node="acLoss"><small>06B · OBJECTIVE</small><strong>Teacher Forcing + Rollout</strong><span>教师强制 + 两步推演损失</span><em>同时约束单步与递归预测误差</em></button>
+            </div>
+
+            <div class="mobile-flow" data-flow="planning" aria-label="CEM 与 MPC 闭环规划移动端纵向流程" hidden>
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="currentFrame"><small>01A · CURRENT</small><strong>Current Frame</strong><span>当前画面</span><em>定义机器人此刻的视觉状态</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="goalImage"><small>01B · GOAL</small><strong>Goal Image</strong><span>目标图像</span><em>描述希望达到的视觉状态</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="planEncoder"><small>01C · SHARED ENCODER</small><strong>Frozen Visual Encoder</strong><span>冻结视觉编码器</span><em>生成 Current / Goal Representations</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="1" data-mobile-node="currentState"><small>01D · CURRENT STATE</small><strong>Current End-effector State</strong><span>当前七维末端状态</span><em>提供 rollout 的机器人初始状态</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="2" data-mobile-node="cemCandidates"><small>02 · SAMPLE</small><strong>Candidate Action Sequences</strong><span>候选动作序列</span><em>从当前高斯分布采样控制方案</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="3" data-mobile-node="latentRollout"><small>03 · IMAGINE</small><strong>V-JEPA 2-AC Rollout</strong><span>动作条件潜在空间推演</span><em>预测各候选方案的未来 features</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="4" data-mobile-node="goalEnergy"><small>04 · SCORE</small><strong>Goal-conditioned L1 Energy</strong><span>目标条件 L1 代价</span><em>度量想象未来与目标表征距离</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="5" data-mobile-node="cemUpdate"><small>05 · REFINE</small><strong>CEM Distribution Update</strong><span>CEM 分布更新</span><em>用低代价候选更新均值与方差</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="6" data-mobile-node="selectedSequence"><small>06 · SELECT</small><strong>Selected Action Sequence</strong><span>优选动作序列</span><em>输出优化后分布的均值序列</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="7" data-mobile-node="executeFirst"><small>07A · ACT</small><strong>Execute First Action</strong><span>执行第一步动作</span><em>保留真实反馈修正下一轮规划</em></button>
+              <button class="mobile-card" type="button" data-mobile-step="7" data-mobile-node="observeReplan"><small>07B · CLOSE THE LOOP</small><strong>Observe + Replan</strong><span>重新观测 + 再规划</span><em>用新画面与末端状态启动下一周期</em></button>
+            </div>
+          </div>
+
+          <aside class="detail-panel" aria-live="polite">
+            <div class="detail-flow" id="detailFlow">V-JEPA 2 · REPRESENTATION</div>
+            <div class="detail-label" id="detailLabel">Step 01 · Input</div>
+            <h2 id="detailTitle">Internet Video / Image</h2>
+            <p class="detail-meaning" id="detailMeaning">互联网视频 / 图像</p>
+            <p class="detail-summary" id="detailSummary">预训练输入来自大规模公开视频与图像，不包含机器人动作。视觉样本提供外观、运动和时间变化线索。</p>
+            <div class="io-grid">
+              <div class="io-item"><span>输入</span><strong id="detailInput">VideoMix22M 视觉样本</strong></div>
+              <div class="io-item"><span>输出</span><strong id="detailOutput">待切分的视频 / 图像张量</strong></div>
+            </div>
+            <div class="role-box"><span>本环节职责</span><strong id="detailRole">提供无动作标注的视觉经验</strong></div>
+            <div class="detail-evidence">
+              <h3>证据与边界</h3>
+              <p id="detailEvidence">论文报告 VideoMix22M 含 2200 万视觉样本、超过 100 万小时视频，并加入 100 万 ImageNet 图像。</p>
+              <a id="detailLink" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">打开官方依据 ↗</a>
+            </div>
+            <div class="status-line"><span class="status-dot" aria-hidden="true"></span>论文与官方代码审计提交已核验 · 2026-07-15</div>
+          </aside>
+        </div>
+
+        <nav class="step-strip" id="stepStrip" aria-label="当前流程步骤导航"></nav>
+      </section>
+
+      <div class="caption">
+        <span><strong>教学重绘：</strong>三条流程依据论文 Figure 1 / 2 / 6 / 7 与官方代码重建，与论文视觉资产分开呈现。</span>
+        <span>主链始终预测 latent features；Figure 15 的 decoder 仅用于解释，不进入训练或规划路径。</span>
+      </div>
+
+      <div class="content-stack">
+        <section class="learning-section" aria-labelledby="planner-params-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Parameter provenance</p><h2 id="planner-params-title">规划参数按来源分栏，实验与教学口径不混用</h2></div>
+            <p>论文实机对比、官方教学包装器默认值和 CPU Notebook 示例服务不同目的。数值必须连同来源标签一起阅读。</p>
+          </div>
+          <div class="provenance-grid">
+            <article class="source-card paper">
+              <span class="source-label">PAPER · REAL ROBOT · TABLE 3</span>
+              <h3>论文实机比较设置</h3>
+              <p>用于页面实验结果口径；论文在单张 RTX 4090 上报告规划延迟。</p>
+              <a class="source-link" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">论文 Table 3 ↗</a>
+              <div class="metric-list">
+                <div class="metric-row"><span>Samples</span><strong>800</strong></div>
+                <div class="metric-row"><span>Refinements</span><strong>10</strong></div>
+                <div class="metric-row"><span>Top-k</span><strong>Top 10</strong></div>
+                <div class="metric-row"><span>Horizon</span><strong>1</strong></div>
+                <div class="metric-row"><span>Planning cost</span><strong>≈16 s / action</strong></div>
+              </div>
+            </article>
+            <article class="source-card">
+              <span class="source-label">OFFICIAL CODE · WORLDMODEL DEFAULT</span>
+              <h3>教学包装器默认值</h3>
+              <p>官方 `WorldModel` 包装器的代码默认参数，适合阅读流程和试验接口。</p>
+              <div class="metric-list">
+                <div class="metric-row"><span>Samples</span><strong>400</strong></div>
+                <div class="metric-row"><span>Refinements</span><strong>10</strong></div>
+                <div class="metric-row"><span>Top-k</span><strong>Top 10</strong></div>
+                <div class="metric-row"><span>Horizon</span><strong>2</strong></div>
+                <div class="metric-row"><span>maxnorm default</span><strong>0.05</strong></div>
+              </div>
+            </article>
+            <article class="source-card">
+              <span class="source-label">OFFICIAL NOTEBOOK · CPU DEMO</span>
+              <h3>快速演示设置</h3>
+              <p>Notebook 主动缩小搜索规模，便于 CPU 环境展示能量地形与 CEM 收敛。</p>
+              <div class="metric-list">
+                <div class="metric-row"><span>Samples</span><strong>25</strong></div>
+                <div class="metric-row"><span>Refinements</span><strong>2</strong></div>
+                <div class="metric-row"><span>Top-k</span><strong>Top 10</strong></div>
+                <div class="metric-row"><span>Horizon</span><strong>2</strong></div>
+                <div class="metric-row"><span>maxnorm override</span><strong>0.075</strong></div>
+              </div>
+            </article>
+          </div>
+          <p class="source-note">代码依据：<a class="link-chip" href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/notebooks/utils/world_model_wrapper.py" target="_blank" rel="noreferrer">World-model wrapper ↗</a> <a class="link-chip" href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/notebooks/utils/mpc_utils.py" target="_blank" rel="noreferrer">CEM utility ↗</a> <a class="link-chip" href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/notebooks/energy_landscape_example.ipynb" target="_blank" rel="noreferrer">CPU Notebook ↗</a></p>
+        </section>
+
+        <section class="learning-section" aria-labelledby="window-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Robot post-training window</p><h2 id="window-title">机器人训练时间窗口也保留双来源标签</h2></div>
+            <p>论文 Appendix 与公开 checkpoint 配置使用不同的帧数 / 独立采样时刻口径，页面不合并成单个数字。</p>
+          </div>
+          <div class="window-grid">
+            <article class="window-card">
+              <span class="source-label">PAPER APPENDIX</span>
+              <strong class="window-value">4 s × 4 fps</strong>
+              <h3>16 个采样时刻</h3>
+              <p>论文文字给出的 V-JEPA 2-AC 机器人 clip 口径。</p>
+              <a class="source-link" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">论文 Appendix ↗</a>
+            </article>
+            <div class="source-separator" aria-hidden="true">来源<br>并列</div>
+            <article class="window-card code">
+              <span class="source-label">PUBLIC CHECKPOINT CONFIG</span>
+              <strong class="window-value">dataset_fpcs = 8 · fps = 4</strong>
+              <h3>单帧复制适配 tubelet</h3>
+              <p>公开 `droid-256px-8f.yaml` 的配置口径；训练代码会把每个单帧重复为两帧交给 Encoder。</p>
+            </article>
+          </div>
+          <div class="technical-note technical-only"><strong>公开代码边界：</strong>包装器与 `cem()` 的 `maxnorm` 默认值为 0.05，CPU Notebook 显式覆写为 0.075。CEM 工具将三个旋转维设为 0；默认夹爪采样裁剪到 ±0.75，返回前对小于 0.25 的夹爪均值置零，指定 `close_gripper` 时还会强制闭合。这些规则只描述公开示例。公开配置使用 `use_extrinsics: false`，`camera_frame` 未设置并采用默认 `false`。</div>
+          <p class="section-footnote">官方配置：<a class="link-chip" href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/configs/train/vitg16/droid-256px-8f.yaml" target="_blank" rel="noreferrer">DROID / AC config ↗</a></p>
+        </section>
+
+        <section class="learning-section" aria-labelledby="evidence-boundary-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Clickable evidence boundary</p><h2 id="evidence-boundary-title">点击边界卡，查看结论能延伸到哪里</h2></div>
+            <p>每张卡把论文直接证据、方法限制与页面门禁分开。机器人结果归入 V-JEPA 2-AC + planner，action-free V-JEPA 2 负责视觉表征。</p>
+          </div>
+          <div class="boundary-layout">
+            <div class="boundary-grid">
+              <button class="boundary-card" type="button" data-boundary="direct" aria-pressed="true"><small>DIRECT SUPPORT</small><strong>论文直接支持</strong><span>视频表征、动作条件 latent dynamics 与有限实机闭环测试</span></button>
+              <button class="boundary-card" type="button" data-boundary="camera" data-tone="coral" aria-pressed="false"><small>LIMITATION</small><strong>Camera Position Sensitivity</strong><span>相机位置会影响动作坐标轴推断</span></button>
+              <button class="boundary-card" type="button" data-boundary="rollout" data-tone="amber" aria-pressed="false"><small>LIMITATION</small><strong>Rollout Drift</strong><span>长时自回归推演会累积误差</span></button>
+              <button class="boundary-card" type="button" data-boundary="subgoal" data-tone="violet" aria-pressed="false"><small>LIMITATION</small><strong>Image-goal Dependency</strong><span>复杂任务可能需要人工 Sub-goal Images</span></button>
+              <button class="boundary-card" type="button" data-boundary="scope" data-tone="amber" aria-pressed="false"><small>TEST SCOPE</small><strong>Finite Franka Tasks</strong><span>两间实验室的桌面任务不覆盖开放世界控制</span></button>
+              <button class="boundary-card" type="button" data-boundary="latent" data-tone="violet" aria-pressed="false"><small>CORE PATH</small><strong>Latent Prediction</strong><span>核心路径预测 features，pixel decoder 只作解释</span></button>
+            </div>
+            <aside class="boundary-detail" aria-live="polite">
+              <small id="boundaryLabel">DIRECT EVIDENCE</small>
+              <h3 id="boundaryTitle">从表征学习到有限闭环规划</h3>
+              <p id="boundaryText">论文直接展示 V-JEPA 2 的视频表征与预测结果，也展示 V-JEPA 2-AC 配合 CEM/MPC 在两个实验室完成有限 Franka 任务。两类结果需要按组件归属分别表述。</p>
+              <a id="boundaryLink" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">打开论文依据 ↗</a>
+            </aside>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="reported-title">
+          <div class="section-heading">
+            <div><p class="section-kicker">Reported evidence</p><h2 id="reported-title">代表结果与训练证据保持组件归属</h2></div>
+            <p>视频基准用于评价 action-free Encoder；机器人成功率用于评价 V-JEPA 2-AC 与闭环 planner 的组合。</p>
+          </div>
+          <div class="result-grid">
+            <article class="result-card"><small>V-JEPA 2 · SSv2 TOP-1</small><strong class="result-value">77.3</strong><p>强调动作与时序的视频表征结果。</p></article>
+            <article class="result-card"><small>V-JEPA 2-AC · DROID</small><strong class="result-value">&lt;62 h</strong><p>动作条件后训练使用的机器人交互数据规模。</p></article>
+            <article class="result-card"><small>2-AC + MPC · REACH</small><strong class="result-value">100%</strong><p>两实验室平均的有限 reaching 测试结果。</p></article>
+            <article class="result-card"><small>2-AC + MPC · PICK &amp; PLACE</small><strong class="result-value">80 / 65%</strong><p>Cup / Box 的两实验室平均结果。</p></article>
+          </div>
+          <p class="section-footnote">每项机器人结果来自有限次数测试，任务集中在桌面 Franka 操作。论文展示方法可行性，尚未提供通用控制、安全约束或严格动力学保证。 <a class="source-link" href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noreferrer">论文 Tables 2–3 ↗</a></p>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const OFFICIAL = {
+      paper: 'https://arxiv.org/abs/2506.09985',
+      repo: 'https://github.com/facebookresearch/vjepa2/tree/204698b45b3712590f06245fbfba32d3be539812',
+      pretrainConfig: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/configs/train/vitg16/pretrain-256px-16f.yaml',
+      pretrainLoop: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/app/vjepa/train.py',
+      pretrainPredictor: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/src/models/predictor.py',
+      droidConfig: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/configs/train/vitg16/droid-256px-8f.yaml',
+      acLoop: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/app/vjepa_droid/train.py',
+      acPredictor: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/src/models/ac_predictor.py',
+      wrapper: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/notebooks/utils/world_model_wrapper.py',
+      mpc: 'https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/notebooks/utils/mpc_utils.py'
+    };
+
+    const flows = {
+      representation: {
+        label: 'V-JEPA 2 · REPRESENTATION',
+        steps: [
+          { name: '视觉经验', node: 'repInput' },
+          { name: 'Tubelet 与 Mask', node: 'tubeMask' },
+          { name: 'Online Encoder', node: 'onlineEncoder' },
+          { name: 'Latent Prediction', node: 'repPredictor' },
+          { name: 'EMA Target', node: 'emaEncoder' },
+          { name: 'Feature-space L1', node: 'featureL1' }
+        ]
+      },
+      action: {
+        label: 'V-JEPA 2-AC · ACTION EFFECTS',
+        steps: [
+          { name: '机器人视觉', node: 'robotFrames' },
+          { name: '冻结 Encoder', node: 'frozenEncoder' },
+          { name: 'State + Action', node: 'stateAction' },
+          { name: '独立输入投影', node: 'inputProjections' },
+          { name: 'AC Predictor', node: 'acPredictor' },
+          { name: 'Future + Loss', node: 'futureAndLoss' }
+        ]
+      },
+      planning: {
+        label: 'CEM + MPC · CLOSED LOOP',
+        steps: [
+          { name: 'Current / Goal / State', node: 'planningInputs' },
+          { name: '采样候选动作', node: 'cemCandidates' },
+          { name: 'Latent Rollout', node: 'latentRollout' },
+          { name: 'Goal Energy', node: 'goalEnergy' },
+          { name: 'CEM 更新', node: 'cemUpdate' },
+          { name: '选择动作序列', node: 'selectedSequence' },
+          { name: '执行与重规划', node: 'closedLoop' }
+        ]
+      }
+    };
+
+    const details = {
+      repInput: {
+        flow: 'representation', step: 1, title: 'Internet Video / Image', meaning: '互联网视频 / 图像', role: '提供无动作标注的视觉经验',
+        input: 'VideoMix22M 视觉样本', output: '待切分的视频 / 图像张量',
+        beginner: '预训练输入来自大规模公开视频与图像，不包含机器人动作。视觉样本提供外观、运动和时间变化线索。',
+        technical: 'VideoMix22M 汇集 2200 万视觉样本、超过 100 万小时视频，并加入 100 万 ImageNet 图像；这一阶段属于 action-free self-supervision。',
+        evidence: '该阶段训练 V-JEPA 2 的视觉表征；机器人动作数据留给后续 V-JEPA 2-AC。', link: OFFICIAL.paper
+      },
+      tubeMask: {
+        flow: 'representation', step: 2, title: 'Tubelet Tokens + Mask', meaning: '时空标记 + 遮挡', role: '划分可见 Context 与待预测位置',
+        input: '视频帧网格', output: 'Context Tokens + masked positions',
+        beginner: '连续帧先切成跨时间与空间的 Tubelet Tokens，再遮住一部分位置，形成“根据已知区域预测目标特征”的学习任务。',
+        technical: '主训练配置使用 16 frames、4 fps、256 crop、patch 16 与 tubelet 2；cooldown 阶段扩展到 64 frames。',
+        evidence: '遮挡用于构造 latent feature prediction 目标，核心路径不需要逐像素重建。', link: OFFICIAL.pretrainConfig
+      },
+      onlineEncoder: {
+        flow: 'representation', step: 3, title: 'Online Video Encoder', meaning: '在线视频编码器', role: '编码可见 Context Tokens',
+        input: '保留的 Context Tokens', output: 'Context Features',
+        beginner: '在线编码器只读取保留下来的上下文，提取可供 Predictor 使用的视频特征。它会随训练误差更新。',
+        technical: '在线分支正常接收梯度；ViT-g 是论文的大模型配置。训练结束后，这个视频 Encoder 可用于下游表征任务。',
+        evidence: 'V-JEPA 2 的 action-free Encoder 与后续 300M AC Predictor 属于不同组件。', link: OFFICIAL.pretrainLoop
+      },
+      repPredictor: {
+        flow: 'representation', step: 4, title: 'Pretraining Predictor', meaning: '预训练预测器', role: '估计被遮挡位置的目标特征',
+        input: 'Context Features + mask positions', output: 'Predicted Masked Features',
+        beginner: 'Predictor 根据可见上下文和目标位置，猜测遮挡区域在特征空间中应呈现的状态。',
+        technical: 'ViT-g 代表配置的 Pretraining Predictor 约 22M 参数，采用 12 layers、12 heads 与 hidden width 384。',
+        evidence: '这一个 Predictor 服务 action-free 预训练；V-JEPA 2-AC 使用另一套 300M Predictor。', link: OFFICIAL.pretrainPredictor
+      },
+      predictedFeatures: {
+        flow: 'representation', step: 4, title: 'Predicted Features', meaning: '预测遮挡特征', role: '形成核心训练链的 latent 预测输出',
+        input: 'Predictor hidden tokens', output: 'Masked-position Features',
+        beginner: '输出是抽象特征，描述模型对遮挡区域内容与变化的内部估计。',
+        technical: 'Predicted Features 只覆盖目标 mask positions，随后与 EMA Target Encoder 提供的 normalized targets 计算 L1。',
+        evidence: '论文 Figure 15 的 decoder 用于解释表征，未进入核心预训练路径。', link: OFFICIAL.paper
+      },
+      emaEncoder: {
+        flow: 'representation', step: 5, title: 'EMA Target Encoder', meaning: 'EMA 目标编码器', role: '从完整输入产生稳定训练参照',
+        input: '完整 Tubelet Token 序列', output: 'Target Features',
+        beginner: '目标编码器看到完整输入，为遮挡位置生成训练参照。它不接收梯度，参数由在线编码器缓慢同步。',
+        technical: 'Target Encoder 采用 stop-gradient；主训练配置的 EMA momentum 为 0.99925，目标 features 在计算误差前经过 LayerNorm。',
+        evidence: 'EMA 描述参数更新关系，目标特征不会作为 Pretraining Predictor 的输入。', link: OFFICIAL.pretrainLoop
+      },
+      targetFeatures: {
+        flow: 'representation', step: 5, title: 'Target Features', meaning: '目标特征', role: '为预测分支提供 L1 参照',
+        input: 'EMA Target Encoder 输出（按 mask 取目标位置）', output: '目标位置的 Target Features',
+        beginner: '这组特征提供“应该接近什么”的稳定答案，只在训练误差处与预测结果比较。',
+        technical: '目标分支在完整输入上编码，然后按 mask indices 取出 target features；分支在 stop-gradient 状态下运行。',
+        evidence: 'Target Features 属于训练参照，不参与部署期的 CEM 搜索。', link: OFFICIAL.pretrainLoop
+      },
+      featureL1: {
+        flow: 'representation', step: 6, title: 'Feature-space L1', meaning: '特征空间 L1 误差', role: '对齐预测与目标 features',
+        input: 'Predicted + Target Features', output: 'L1 training signal',
+        beginner: '模型比较两组抽象特征的距离，用误差更新在线 Encoder 与 Pretraining Predictor。',
+        technical: '官方配置 `loss_exp: 1.0` 对应 feature-space L1；Target Encoder 继续通过 EMA 同步。',
+        evidence: '这项误差训练 V-JEPA 2 的 action-free 表征链，不包含机器人 Action。', link: OFFICIAL.pretrainConfig
+      },
+
+      robotFrames: {
+        flow: 'action', step: 1, title: 'Robot RGB Frames', meaning: '机器人 RGB 帧', role: '提供当前与历史视觉观测',
+        input: 'DROID RGB clips', output: '待编码机器人画面',
+        beginner: 'V-JEPA 2-AC 后训练使用机器人轨迹，让模型接触相机画面、末端状态和真实执行动作。',
+        technical: '论文使用少于 62 小时 DROID 数据，采用左侧外部相机视角；公开配置的 `use_extrinsics` 为 false。',
+        evidence: '机器人数据进入 V-JEPA 2-AC 阶段，action-free V-JEPA 2 的预训练输入没有动作。', link: OFFICIAL.droidConfig
+      },
+      frozenEncoder: {
+        flow: 'action', step: 2, title: 'Frozen V-JEPA 2 Encoder', meaning: '冻结的 V-JEPA 2 特征编码器', role: '将机器人画面变成 feature maps',
+        input: 'Robot RGB Frames', output: 'Frozen Feature Maps',
+        beginner: '训练好的 V-JEPA 2 Encoder 保持冻结，把机器人画面转换成稳定的抽象特征；后训练主要学习新的 AC Predictor。',
+        technical: '官方实现复制并加载 Target Encoder，在 `no_grad` 中提取 feature maps。代码另建的同结构 encoder 未进入后训练 forward 分支。',
+        evidence: '冻结机制避免少量机器人数据覆盖大规模视频预训练得到的视觉表征。', link: OFFICIAL.acLoop
+      },
+      stateAction: {
+        flow: 'action', step: 3, title: 'State + Action', meaning: '末端状态 + 七维增量动作', role: '共同描述机器人起点与准备施加的控制变化',
+        input: '7D End-effector State + 7D Delta Action', output: 'State Token + Action Token',
+        beginner: 'State 说明机械臂末端当前在哪里、朝向如何、夹爪怎样开合；Action 说明下一步要改变多少。两类信息一起为未来预测提供控制条件。',
+        technical: 'State = 3D position + 3D Euler + gripper。Action 的平移与夹爪使用相邻差值；旋转先计算 R(t+1)·R(t)^T，再转回 xyz Euler。两者分别经过 7→1024 projection。',
+        evidence: 'V-JEPA 2-AC 同时接收 State 与 Action；两类输入都未进入 action-free V-JEPA 2 预训练。', link: OFFICIAL.acPredictor
+      },
+      eeState: {
+        flow: 'action', step: 3, title: '7D End-effector State', meaning: '七维末端执行器状态', role: '描述机械臂末端位置、姿态与夹爪开合',
+        input: '3D position + 3D Euler + gripper', output: 'State Token',
+        beginner: '状态告诉模型机械臂末端当前在哪里、朝向如何，以及夹爪开合程度。',
+        technical: '7D state 由 3D Cartesian position、3D Euler orientation 与 1D gripper state 组成，并通过独立线性层投影到 1024 维。',
+        evidence: 'State 与 Action 都是 V-JEPA 2-AC 的输入；V-JEPA 2 预训练阶段不包含它们。', link: OFFICIAL.acPredictor
+      },
+      deltaAction: {
+        flow: 'action', step: 3, title: '7D Delta Action', meaning: '七维增量动作', role: '描述相邻时刻末端状态需要改变多少',
+        input: '相邻 End-effector States', output: '7D Action Token',
+        beginner: '动作记录机械臂末端下一步要移动、旋转和改变夹爪状态的幅度。',
+        technical: 'Action 的平移和夹爪使用相邻状态差；旋转由 R(t+1)·R(t)^T 得到相对旋转，再转回 xyz Euler。随后经 7→1024 独立投影，与视觉、State tokens 按时间交错。',
+        evidence: 'Notebook 固定旋转为 0 属于示例范围，训练表示仍使用完整 7D Action。', link: OFFICIAL.acPredictor
+      },
+      inputProjections: {
+        flow: 'action', step: 4, title: 'Separate Input Projections', meaning: '独立输入投影', role: '对齐视觉、状态与动作 tokens',
+        input: 'Feature Maps + State + Action', output: 'Time-interleaved Token Sequence',
+        beginner: '三类信息先各自映射到统一维度，再按时间排列，让 Predictor 同时读取“看到什么、手在哪里、准备怎么动”。',
+        technical: 'State 与 Action 各自使用 7→1024 projection；视觉 patch tokens 也投影到 Predictor hidden dimension。公开 checkpoint 未输入相机外参。',
+        evidence: '三类投影均属于 V-JEPA 2-AC Predictor 的输入适配层。', link: OFFICIAL.acPredictor
+      },
+      acPredictor: {
+        flow: 'action', step: 5, title: 'Block-causal AC Predictor', meaning: '块因果动作条件预测器', role: '读取当前与历史，预测未来表征',
+        input: 'Visual + State + Action Tokens', output: 'Future Feature Maps',
+        beginner: 'AC Predictor 学习“当前画面与机械臂状态下，这个动作会让未来表征怎样变化”。',
+        technical: 'AC Predictor 约 300M 参数，采用 24 layers、16 heads、hidden dim 1024、3D-RoPE 与 frame-causal block attention。',
+        evidence: '这一 Predictor 与 22M Pretraining Predictor 的功能、规模和训练数据都不同。', link: OFFICIAL.acPredictor
+      },
+      futureFeatures: {
+        flow: 'action', step: 6, title: 'Predicted Future Feature Maps', meaning: '预测未来特征图', role: '表示动作条件下的视觉未来',
+        input: 'Current Features + Current State + Action Sequence', output: 'One-step / Multi-step Future Features',
+        beginner: '输出保留在 latent space，规划器可以用它比较不同动作产生的未来。',
+        technical: '训练时先做 teacher forcing，再把预测输出反馈为后续输入，形成 autoregressive rollout supervision。',
+        evidence: '核心动作模型输出 future feature maps，页面不把它描述为 RGB 视频生成。', link: OFFICIAL.acLoop
+      },
+      acLoss: {
+        flow: 'action', step: 6, title: 'Teacher Forcing + Two-step Rollout', meaning: '教师强制 + 两步推演损失', role: '同时约束单步与递归预测误差',
+        input: 'Predicted + Frozen Target Features', output: 'AC Predictor training signal',
+        beginner: '单步监督帮助模型学准下一时刻；推演监督让模型练习把自己的预测继续作为输入。',
+        technical: '官方训练代码直接相加 Teacher-forcing L1 与 Autoregressive Rollout L1，两项权重均为 1；`auto_steps: 2` 的 rollout loss 同时平均第一步与第二步预测误差。',
+        evidence: '后训练更新 AC Predictor，V-JEPA 2 Feature Encoder 保持冻结。', link: OFFICIAL.acLoop
+      },
+
+      futureAndLoss: {
+        flow: 'action', step: 6, title: 'Future Features + Training Loss', meaning: '未来特征 + 后训练损失', role: '输出动作条件未来，并同时训练单步与递归预测',
+        input: 'AC Predictor 输出 + Frozen Target Features', output: 'Future Feature Maps + AC training signal',
+        beginner: 'AC Predictor 输出动作对应的未来 latent features。训练时同时比较单步预测与两步递归推演，让模型练习使用真实状态，也练习接续自己的预测。',
+        technical: 'Teacher-forcing L1 与 Autoregressive Rollout L1 直接相加，权重均为 1；`auto_steps: 2` 的 rollout loss 同时覆盖第一步与第二步预测，V-JEPA 2 Encoder 继续冻结。',
+        evidence: '核心输出保留在 feature space；机器人画面经 frozen Encoder 产生训练 targets。', link: OFFICIAL.acLoop
+      },
+
+      planningInputs: {
+        flow: 'planning', step: 1, title: 'Current / Goal / Robot State', meaning: '当前画面 / 目标图像 / 机器人状态', role: '共同定义规划起点、视觉目标与控制初始条件',
+        input: 'Current Frame + Goal Image + Current 7D State', output: 'Current / Goal Features + State Token',
+        beginner: '当前画面描述环境起点，目标图像描述希望看到的结果，当前末端状态说明机械臂从哪里开始运动。两张图经同一冻结 Encoder，State 单独进入动作条件 rollout。',
+        technical: 'Current / Goal Frames 共享 frozen V-JEPA 2 feature space；Current 7D End-effector State 与 Candidate 7D Actions 一起条件化 V-JEPA 2-AC rollout。',
+        evidence: '视觉目标与机器人初始状态各自承担不同职责，规划期间模型参数保持冻结。', link: OFFICIAL.wrapper
+      },
+
+      currentFrame: {
+        flow: 'planning', step: 1, title: 'Current Frame', meaning: '当前画面', role: '定义机器人此刻的视觉状态',
+        input: '最新 RGB observation', output: 'Current Representation',
+        beginner: '规划周期从新相机画面开始。冻结 Encoder 把当前画面映射到与目标图像相同的特征空间。',
+        technical: 'Current Frame 经 WorldModel wrapper 编码为 feature maps，作为 V-JEPA 2-AC rollout 的起点。',
+        evidence: '论文描述每轮执行后重新编码最新画面；闭环反馈用于根据真实观测更新下一轮规划。', link: OFFICIAL.paper
+      },
+      goalImage: {
+        flow: 'planning', step: 1, title: 'Goal Image', meaning: '目标图像', role: '描述希望达到的视觉状态',
+        input: 'Goal / Sub-goal Image', output: 'Goal Representation',
+        beginner: '目标图片告诉规划器“最后希望看到什么”。它与当前画面使用同一冻结 Encoder。',
+        technical: 'Goal Representation 在 CEM 循环中保持固定；复杂 pick-and-place 可依赖人工给出的 Sub-goal Images。',
+        evidence: '图像目标降低了任务 reward 设计需求，仍带来目标采集与子目标依赖。', link: OFFICIAL.paper
+      },
+      planEncoder: {
+        flow: 'planning', step: 1, title: 'Frozen Visual Encoder', meaning: '冻结视觉编码器', role: '生成 Current / Goal Representations',
+        input: 'Current Frame + Goal Image', output: 'Comparable Feature Maps',
+        beginner: '同一编码器把起点和目标放进同一抽象空间，使“离目标还有多远”可以通过特征距离计算。',
+        technical: 'Wrapper 复用冻结 V-JEPA 2 Encoder；规划期间模型参数不更新。',
+        evidence: 'Encoder 提供评分空间，动作条件未来由 V-JEPA 2-AC Predictor 推演。', link: OFFICIAL.wrapper
+      },
+      currentState: {
+        flow: 'planning', step: 1, title: 'Current End-effector State', meaning: '当前七维末端执行器状态', role: '提供动作条件 rollout 的机器人初始状态',
+        input: '3D position + 3D Euler + gripper', output: 'Current State Token',
+        beginner: '当前画面描述环境，末端状态补充机械臂自身的位置、姿态与夹爪开合。规划 rollout 同时使用两类起点信息。',
+        technical: 'Current 7D End-effector State 与 Candidate 7D Action Sequence 分别投影到 AC Predictor hidden dimension，并按时间条件化 future feature rollout。',
+        evidence: 'Goal Image 经过视觉 Encoder；机器人 State 作为独立控制条件进入 V-JEPA 2-AC。', link: OFFICIAL.wrapper
+      },
+      cemCandidates: {
+        flow: 'planning', step: 2, title: 'Candidate Action Sequences', meaning: '候选动作序列', role: '从当前高斯分布采样控制方案',
+        input: 'Per-step Action Gaussian', output: 'Candidate 7D Action Sequences',
+        beginner: 'CEM 先生成许多可能的动作方案，让世界模型在内部逐条试演。',
+        technical: '每个 horizon step 维护动作高斯分布。论文实机 Table 3 使用 800 samples；官方 wrapper 默认 400，CPU Notebook 示例使用 25。',
+        evidence: 'Samples 数值必须与论文实机、包装器默认或 CPU 示例的来源标签一起呈现。', link: OFFICIAL.mpc
+      },
+      latentRollout: {
+        flow: 'planning', step: 3, title: 'V-JEPA 2-AC Latent Rollout', meaning: '动作条件潜在空间推演', role: '预测各候选方案的未来 features',
+        input: 'Current Features + Current State + Candidate Actions', output: 'Imagined Future Features',
+        beginner: 'V-JEPA 2-AC 依次模拟每条动作序列会带来怎样的未来表征。',
+        technical: 'WorldModel wrapper 对每条候选序列执行 autoregressive feature rollout；规划搜索随 horizon 增长会迅速变贵。',
+        evidence: 'Rollout 在 latent space 完成，长序列仍会积累预测误差。', link: OFFICIAL.wrapper
+      },
+      goalEnergy: {
+        flow: 'planning', step: 4, title: 'Goal-conditioned L1 Energy', meaning: '目标条件 L1 代价', role: '度量想象未来与目标表征的距离',
+        input: 'Final Imagined + Goal Features', output: 'One Energy per Candidate',
+        beginner: '每条动作方案都得到一个分数。想象未来越接近目标特征，代价越低。',
+        technical: '公开实现计算最终 imagined features 与 Goal Features 的 L1 energy，用于候选排序。',
+        evidence: '该评分以图像目标的 feature distance 为核心，论文没有据此给出形式化安全保证。', link: OFFICIAL.wrapper
+      },
+      cemUpdate: {
+        flow: 'planning', step: 5, title: 'CEM Distribution Update', meaning: 'CEM 分布更新', role: '用低代价候选更新动作均值与方差',
+        input: 'Candidate Energies', output: 'Refined Action Gaussian',
+        beginner: 'CEM 保留表现较好的候选，用它们调整下一轮采样方向，再重复搜索。',
+        technical: '论文实机设置执行 10 refinements，每轮保留 Top 10；wrapper 默认同为 10 / Top 10，CPU 示例缩小为 2 / Top 10。',
+        evidence: 'CEM 是部署期优化器，不会把机器人结果回传给 action-free V-JEPA 2 预训练。', link: OFFICIAL.mpc
+      },
+      selectedSequence: {
+        flow: 'planning', step: 6, title: 'Selected Action Sequence', meaning: '优选动作序列', role: '输出优化后分布的均值序列',
+        input: 'Refined Gaussian', output: 'Planned 7D Action Sequence',
+        beginner: '多轮筛选后，规划器得到当前最有希望接近目标的一组动作。',
+        technical: '公开 CEM 工具由优化后高斯均值构造动作序列，同时将旋转维设为 0，并对夹爪均值应用死区。论文 Table 3 实机比较采用 Horizon 1。',
+        evidence: 'Horizon 1 是论文实机表格口径；包装器与 CPU 示例使用 Horizon 2，公开仓库没有 Table 3 对应的实机执行循环。', link: OFFICIAL.mpc
+      },
+      executeFirst: {
+        flow: 'planning', step: 7, title: 'Execute First Action', meaning: '执行第一步动作', role: '把计划的第一步发送给机器人',
+        input: 'Selected Action Sequence', output: 'One Executed 7D Action',
+        beginner: '机器人只执行计划中的第一步，随后等待真实相机反馈。这样可以减少长期开环造成的偏差。',
+        technical: '这属于 receding-horizon control。论文 Table 3 的代表设置在单张 RTX 4090 上报告约 16 秒 / action。',
+        evidence: '规划延迟属于论文指定设置的报告值，不能推广到所有硬件与参数组合。', link: OFFICIAL.paper
+      },
+      observeReplan: {
+        flow: 'planning', step: 7, title: 'Observe + Replan', meaning: '重新观测 + 再规划', role: '用新画面启动下一次 MPC 周期',
+        input: 'New RGB Observation + Current 7D State', output: 'Updated Representation + State Token',
+        beginner: '执行一步后，相机读取新画面并刷新末端状态。规划器把它们当成新的起点，再次采样、推演、评分和选择动作。',
+        technical: '闭环连接 Execute First Action → New Observation → Replan；持续反馈可修正 rollout drift，无法消除模型误差与相机敏感性。',
+        evidence: 'MPC 闭环属于 V-JEPA 2-AC + CEM 的部署链，不属于 action-free V-JEPA 2 单独能力。', link: OFFICIAL.paper
+      },
+      closedLoop: {
+        flow: 'planning', step: 7, title: 'Execute → Observe → Replan', meaning: '执行一步 → 重新观测 → 再规划', role: '把模型预测与真实反馈连接成 MPC 闭环',
+        input: 'Selected Sequence + Live RGB Feedback', output: 'One Action + Updated Planning State',
+        beginner: '机器人只执行动作序列的第一步，随后读取新的相机画面和机器人状态，再从更新后的起点重新采样、推演与选择。',
+        technical: 'Receding-horizon MPC 显式连接 Execute First Action → New Observation / State → Replan。论文 Table 3 的代表设置报告约 16 秒 / action。',
+        evidence: '闭环反馈有助于修正 rollout drift，仍受规划延迟、模型误差、相机位置和任务范围约束。', link: OFFICIAL.paper
+      }
+    };
+
+    const boundaries = {
+      direct: {
+        label: 'DIRECT EVIDENCE', title: '从表征学习到有限闭环规划',
+        text: '论文直接展示 V-JEPA 2 的视频表征与预测结果，也展示 V-JEPA 2-AC 配合 CEM/MPC 在两个实验室完成有限 Franka 任务。两类结果需要按组件归属分别表述。',
+        link: OFFICIAL.paper
+      },
+      camera: {
+        label: 'LIMITATION · CAMERA', title: '相机位置会改变动作坐标推断',
+        text: 'V-JEPA 2-AC 使用固定外部相机训练。论文分析显示，相机位置变化会影响模型对动作坐标轴的推断，因此跨视角部署需要额外验证。',
+        link: OFFICIAL.paper
+      },
+      rollout: {
+        label: 'LIMITATION · ROLLOUT', title: '多步自回归推演会积累误差',
+        text: 'AC Predictor 把预测结果继续作为下一步输入时，误差可能逐步放大。Teacher Forcing 与 two-step rollout supervision 用于缓解这一问题，无法给出长时准确性保证。',
+        link: OFFICIAL.paper
+      },
+      subgoal: {
+        label: 'LIMITATION · GOAL FORM', title: '复杂任务依赖图像子目标',
+        text: 'Goal Image 负责定义目标。复杂 pick-and-place 在论文演示中可使用人工提供的 Sub-goal Images，这增加了任务设计与部署成本。',
+        link: OFFICIAL.paper
+      },
+      scope: {
+        label: 'BOUNDARY · TASK SCOPE', title: '有限桌面任务不代表开放世界控制',
+        text: '机器人评估集中在两间实验室的 Franka 桌面 reaching、grasping 与 pick-and-place，测试次数有限。结论适合说明可行性，不能扩展为通用机器人能力。',
+        link: OFFICIAL.paper
+      },
+      latent: {
+        label: 'BOUNDARY · CORE PATH', title: '核心模型链工作在 latent feature space',
+        text: 'V-JEPA 2 预训练、V-JEPA 2-AC rollout 与目标 energy 都围绕抽象 features 展开。Figure 15 的 pixel decoder 用于解释表征，不参与本页核心训练或规划路径。',
+        link: OFFICIAL.paper
+      }
+    };
+
+    const app = document.getElementById('app');
+    const stage = document.getElementById('flowStage');
+    const flowTabs = [...document.querySelectorAll('.flow-tab')];
+    const flowViews = [...document.querySelectorAll('.flow-view')];
+    const mobileFlows = [...document.querySelectorAll('.mobile-flow')];
+    const allNodes = [...document.querySelectorAll('.flow-node')];
+    const allEdges = [...document.querySelectorAll('.flow-edge')];
+    const allMobileCards = [...document.querySelectorAll('[data-mobile-node]')];
+    const termCards = [...document.querySelectorAll('[data-term-node]')];
+    const levelToggles = [...document.querySelectorAll('.view-toggle')];
+    const prevStep = document.getElementById('prevStep');
+    const playPause = document.getElementById('playPause');
+    const nextStep = document.getElementById('nextStep');
+    const stepCounter = document.getElementById('stepCounter');
+    const stepStrip = document.getElementById('stepStrip');
+    const detailFlow = document.getElementById('detailFlow');
+    const detailLabel = document.getElementById('detailLabel');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailMeaning = document.getElementById('detailMeaning');
+    const detailSummary = document.getElementById('detailSummary');
+    const detailInput = document.getElementById('detailInput');
+    const detailOutput = document.getElementById('detailOutput');
+    const detailRole = document.getElementById('detailRole');
+    const detailEvidence = document.getElementById('detailEvidence');
+    const detailLink = document.getElementById('detailLink');
+    const boundaryCards = [...document.querySelectorAll('[data-boundary]')];
+    const boundaryLabel = document.getElementById('boundaryLabel');
+    const boundaryTitle = document.getElementById('boundaryTitle');
+    const boundaryText = document.getElementById('boundaryText');
+    const boundaryLink = document.getElementById('boundaryLink');
+
+    let currentFlow = 'representation';
+    let currentStep = 1;
+    let selectedNode = 'repInput';
+    let isTechnical = false;
+    let timer = null;
+
+    function showDetails(key) {
+      const item = details[key];
+      if (!item) return;
+      selectedNode = key;
+      detailFlow.textContent = flows[item.flow].label;
+      detailLabel.textContent = `Step ${String(item.step).padStart(2, '0')} · ${isTechnical ? 'Technical view' : 'Beginner view'}`;
+      detailTitle.textContent = item.title;
+      detailMeaning.textContent = item.meaning;
+      detailSummary.textContent = isTechnical ? item.technical : item.beginner;
+      detailInput.textContent = item.input;
+      detailOutput.textContent = item.output;
+      detailRole.textContent = item.role;
+      detailEvidence.textContent = item.evidence;
+      detailLink.href = item.link;
+      termCards.forEach(card => {
+        const active = card.dataset.termFlow === item.flow && card.dataset.termNode === key;
+        card.classList.toggle('is-active', active);
+        card.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function renderStepStrip() {
+      const steps = flows[currentFlow].steps;
+      stepStrip.style.gridTemplateColumns = `repeat(${steps.length}, 1fr)`;
+      stepStrip.innerHTML = steps.map((item, index) => (
+        `<button class="step-button" type="button" data-go-step="${index + 1}"><span class="step-index">${String(index + 1).padStart(2, '0')}</span><span class="step-name">${item.name}</span></button>`
+      )).join('');
+      stepStrip.querySelectorAll('[data-go-step]').forEach(button => {
+        button.addEventListener('click', () => {
+          stopPlayback();
+          setStep(Number(button.dataset.goStep));
+        });
+      });
+    }
+
+    function setStep(nextStepValue) {
+      const total = flows[currentFlow].steps.length;
+      currentStep = Math.min(total, Math.max(1, nextStepValue));
+      const activeView = flowViews.find(view => view.dataset.flow === currentFlow);
+      const activeMobileFlow = mobileFlows.find(flow => flow.dataset.flow === currentFlow);
+
+      allNodes.forEach(node => {
+        const belongs = node.closest('.flow-view') === activeView;
+        const value = Number(node.dataset.step);
+        node.classList.toggle('is-active', belongs && value === currentStep);
+        node.classList.toggle('is-past', belongs && value < currentStep);
+      });
+      allEdges.forEach(edge => {
+        const belongs = edge.closest('.flow-view') === activeView;
+        const value = Number(edge.dataset.edgeStep);
+        edge.classList.toggle('is-active', belongs && value === currentStep);
+        edge.classList.toggle('is-past', belongs && value < currentStep);
+      });
+      allMobileCards.forEach(card => {
+        const belongs = card.closest('.mobile-flow') === activeMobileFlow;
+        const value = Number(card.dataset.mobileStep);
+        card.classList.toggle('is-active', belongs && value === currentStep);
+        card.classList.toggle('is-past', belongs && value < currentStep);
+      });
+      stepStrip.querySelectorAll('[data-go-step]').forEach(button => {
+        const active = Number(button.dataset.goStep) === currentStep;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-current', active ? 'step' : 'false');
+      });
+      stepCounter.textContent = `${String(currentStep).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      showDetails(flows[currentFlow].steps[currentStep - 1].node);
+    }
+
+    function stopPlayback() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+      playPause.textContent = 'Play · 播放';
+      playPause.setAttribute('aria-label', '播放流程');
+    }
+
+    function togglePlayback() {
+      if (timer) {
+        stopPlayback();
+        return;
+      }
+      const total = flows[currentFlow].steps.length;
+      if (currentStep >= total) setStep(1);
+      playPause.textContent = 'Pause · 暂停';
+      playPause.setAttribute('aria-label', '暂停流程');
+      timer = window.setInterval(() => {
+        const latestTotal = flows[currentFlow].steps.length;
+        if (currentStep >= latestTotal) {
+          stopPlayback();
+          return;
+        }
+        setStep(currentStep + 1);
+      }, 1850);
+    }
+
+    function setFlow(flowName) {
+      if (!flows[flowName]) return;
+      stopPlayback();
+      currentFlow = flowName;
+      stage.dataset.currentFlow = currentFlow;
+      flowTabs.forEach(tab => {
+        const active = tab.dataset.flow === currentFlow;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      flowViews.forEach(view => { view.hidden = view.dataset.flow !== currentFlow; });
+      mobileFlows.forEach(flow => { flow.hidden = flow.dataset.flow !== currentFlow; });
+      renderStepStrip();
+      setStep(1);
+    }
+
+    function activateNode(node) {
+      const item = details[node.dataset.node];
+      if (!item) return;
+      stopPlayback();
+      if (item.flow !== currentFlow) setFlow(item.flow);
+      setStep(item.step);
+      showDetails(node.dataset.node);
+    }
+
+    allNodes.forEach(node => {
+      node.addEventListener('click', () => activateNode(node));
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activateNode(node);
+        }
+      });
+    });
+
+    allMobileCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const item = details[card.dataset.mobileNode];
+        if (!item) return;
+        stopPlayback();
+        setStep(item.step);
+        showDetails(card.dataset.mobileNode);
+      });
+    });
+
+    termCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const flowName = card.dataset.termFlow;
+        const key = card.dataset.termNode;
+        const item = details[key];
+        if (!item) return;
+        setFlow(flowName);
+        setStep(item.step);
+        showDetails(key);
+      });
+    });
+
+    flowTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => setFlow(tab.dataset.flow));
+      tab.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        const targetIndex = (index + direction + flowTabs.length) % flowTabs.length;
+        flowTabs[targetIndex].focus();
+        setFlow(flowTabs[targetIndex].dataset.flow);
+      });
+    });
+
+    levelToggles.forEach(button => {
+      button.addEventListener('click', () => {
+        isTechnical = button.dataset.level === 'technical';
+        app.classList.toggle('technical-mode', isTechnical);
+        levelToggles.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        showDetails(selectedNode);
+      });
+    });
+
+    boundaryCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const item = boundaries[card.dataset.boundary];
+        if (!item) return;
+        boundaryCards.forEach(other => other.setAttribute('aria-pressed', String(other === card)));
+        boundaryLabel.textContent = item.label;
+        boundaryTitle.textContent = item.title;
+        boundaryText.textContent = item.text;
+        boundaryLink.href = item.link;
+      });
+    });
+
+    prevStep.addEventListener('click', () => {
+      stopPlayback();
+      setStep(currentStep - 1);
+    });
+    nextStep.addEventListener('click', () => {
+      stopPlayback();
+      setStep(currentStep + 1);
+    });
+    playPause.addEventListener('click', togglePlayback);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlayback(); });
+
+    setFlow('representation');
+  </script>
+</body>
+</html>

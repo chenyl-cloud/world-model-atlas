@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DreamerV3 交互学习页：分步理解世界模型学习、潜在想象中的 Actor–Critic 学习，以及真实环境交互闭环。">
+  <title>DreamerV3 交互流程 · World Model Atlas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f; --bg-deep: #030811;
+      --surface: rgba(13,27,42,.88); --surface-strong: #13253a;
+      --text: #edf5ff; --muted: #adbdd1; --faint: #718198;
+      --line: rgba(177,205,236,.15); --line-strong: rgba(177,205,236,.30);
+      --cyan: #58d6ff; --violet: #9b7bff; --mint: #46e6a8;
+      --amber: #ffc85c; --coral: #ff7a8a; --focus: #ffe08a;
+      font-family: Inter, "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; min-width: 320px; color: var(--text);
+      background:
+        radial-gradient(circle at 42% -10%, rgba(88,214,255,.14), transparent 34%),
+        radial-gradient(circle at 100% 30%, rgba(155,123,255,.09), transparent 28%),
+        radial-gradient(circle at 0 72%, rgba(70,230,168,.06), transparent 26%),
+        linear-gradient(180deg, var(--bg-deep), var(--bg));
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .2;
+      background-image: linear-gradient(rgba(154,187,219,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(154,187,219,.055) 1px, transparent 1px);
+      background-size: 54px 54px; mask-image: linear-gradient(to bottom, black, transparent 84%);
+    }
+    button, a { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; min-height: 64px; padding: 0 30px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      border-bottom: 1px solid rgba(255,255,255,.07); background: rgba(3,8,17,.84); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; font-weight: 660; letter-spacing: -.02em; }
+    .brand-mark { position: relative; width: 27px; height: 27px; border-radius: 8px; background: linear-gradient(135deg, var(--cyan), var(--violet)); box-shadow: 0 0 30px rgba(88,214,255,.24), inset 0 0 0 1px rgba(255,255,255,.38); }
+    .brand-mark::after { content: ""; position: absolute; inset: 6px 5px; border: 1px solid rgba(3,19,28,.72); border-radius: 4px; transform: skewY(-12deg); }
+    .top-meta { display: flex; gap: 8px; color: var(--muted); font-size: 13px; }
+    .top-meta span { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.025); }
+    main { width: min(1700px, calc(100% - 40px)); margin: 0 auto; padding: 66px 0 90px; }
+    .hero { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 38px; margin-bottom: 30px; }
+    .eyebrow, .section-kicker { margin: 0 0 12px; color: var(--cyan); font: 650 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 0; max-width: 1120px; font-size: clamp(42px,5.6vw,78px); line-height: .99; letter-spacing: -.052em; font-weight: 730; }
+    .title-line { display: block; }
+    .hero-copy { max-width: 940px; margin: 22px 0 0; color: var(--muted); font-size: clamp(16px,1.45vw,19px); line-height: 1.72; }
+    .hero-copy strong { color: var(--text); font-weight: 650; }
+    .hero-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .link-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 620; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.035); transition: transform .2s ease,border-color .2s ease,background .2s ease; }
+    .link-chip:hover { transform: translateY(-1px); border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+    .overview-loop { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 1px; margin: 0 0 24px; padding: 1px; border: 1px solid rgba(255,255,255,.08); border-radius: 19px; overflow: hidden; background: rgba(255,255,255,.06); }
+    .loop-item { min-width: 0; padding: 16px 17px; background: #0a1726; }
+    .loop-item small { display: block; color: var(--faint); font: 600 9px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .08em; }
+    .loop-item strong { display: block; margin-top: 6px; color: var(--cyan); font-size: 13px; line-height: 1.3; }
+    .loop-item:nth-child(3) strong { color: var(--violet); }
+    .loop-item:nth-child(4) strong { color: var(--amber); }
+    .loop-item:nth-child(5) strong { color: var(--mint); }
+    .loop-item span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .term-rail { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; margin: 0 0 24px; }
+    .term-card { --term-color: var(--cyan); display: grid; gap: 4px; min-width: 0; min-height: 102px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.025); color: var(--muted); text-align: left; cursor: pointer; transition: transform .2s ease,border-color .2s ease,background .2s ease; }
+    .term-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb,var(--term-color),transparent 55%); background: color-mix(in srgb,var(--term-color),transparent 93%); }
+    .term-card.is-active { border-color: var(--term-color); background: color-mix(in srgb,var(--term-color),transparent 91%); }
+    .term-card strong { color: var(--term-color); font: 650 12px/1.28 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap: break-word; word-break: normal; }
+    .term-card span { color: #d6e3f2; font-size: 12px; font-weight: 620; }
+    .term-card em { color: var(--muted); font-size: 10.5px; line-height: 1.38; font-style: normal; }
+    .term-card[data-tone="violet"] { --term-color: var(--violet); }
+    .term-card[data-tone="mint"] { --term-color: var(--mint); }
+    .term-card[data-tone="amber"] { --term-color: var(--amber); }
+    .term-card[data-tone="coral"] { --term-color: var(--coral); }
+    .stage { overflow: hidden; border: 1px solid rgba(255,255,255,.09); border-radius: 28px; background: linear-gradient(rgba(255,255,255,.026),rgba(255,255,255,.014)), radial-gradient(circle at 34% 28%,rgba(88,214,255,.075),transparent 29%), radial-gradient(circle at 73% 68%,rgba(155,123,255,.055),transparent 28%), rgba(5,13,24,.92); box-shadow: 0 35px 120px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.055); }
+    .flow-tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; padding: 1px; border-bottom: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.055); }
+    .flow-tab { position: relative; min-height: 78px; padding: 13px 18px; border: 0; background: #081421; color: var(--muted); text-align: left; cursor: pointer; }
+    .flow-tab:hover { color: var(--text); background: #0c1a2a; }
+    .flow-tab[aria-selected="true"] { color: var(--text); background: linear-gradient(180deg,rgba(88,214,255,.11),#0d1b2b); }
+    .flow-tab[data-flow="imagination"][aria-selected="true"] { background: linear-gradient(180deg,rgba(155,123,255,.12),#0d1b2b); }
+    .flow-tab[data-flow="environment"][aria-selected="true"] { background: linear-gradient(180deg,rgba(70,230,168,.10),#0d1b2b); }
+    .flow-tab[aria-selected="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cyan); }
+    .flow-tab[data-flow="imagination"][aria-selected="true"]::before { background: var(--violet); }
+    .flow-tab[data-flow="environment"][aria-selected="true"]::before { background: var(--mint); }
+    .flow-tab small { display: block; margin-bottom: 6px; color: var(--faint); font: 600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .08em; }
+    .flow-tab strong { display: block; font-size: 14px; line-height: 1.3; }
+    .flow-tab span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; min-height: 66px; padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .toolbar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .toolbar-label { margin-right: 4px; color: var(--faint); font-size: 12px; }
+    .tool-button { min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 620; cursor: pointer; }
+    .tool-button:hover { color: var(--text); background: rgba(255,255,255,.045); }
+    .tool-button[aria-pressed="true"] { color: var(--text); border-color: rgba(155,123,255,.34); background: rgba(155,123,255,.13); }
+    .play-button { color: #04131b; background: var(--cyan); border-color: rgba(255,255,255,.26); }
+    .play-button:hover { color: #04131b; background: #80e1ff; }
+    .step-counter { min-width: 74px; color: var(--muted); text-align: center; font: 500 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .workspace { display: grid; grid-template-columns: minmax(0,1fr) 420px; min-height: 720px; }
+    .canvas-wrap { position: relative; overflow: hidden; min-width: 0; border-right: 1px solid rgba(255,255,255,.07); }
+    .canvas-wrap::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .34; background-image: linear-gradient(rgba(160,190,222,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(160,190,222,.08) 1px,transparent 1px); background-size: 42px 42px; mask-image: radial-gradient(circle at center,black,transparent 88%); }
+    .flow-view { position: relative; width: 100%; height: 720px; }
+    .canvas { position: relative; display: block; width: 100%; height: 720px; }
+    .canvas text { user-select: none; }
+    .mobile-flow { display: none; }
+    .technical-only { display: none; }
+    .technical-mode .technical-only { display: revert; }
+    .flow-node { cursor: pointer; opacity: .38; filter: saturate(.52); transition: opacity .35s ease,filter .35s ease,transform .35s ease; transform-box: fill-box; transform-origin: center; }
+    .flow-node.is-past { opacity: .76; filter: saturate(.84); }
+    .flow-node.is-active { opacity: 1; filter: saturate(1.14) drop-shadow(0 0 16px rgba(88,214,255,.18)); transform: translateY(-3px); }
+    .node-card { fill: rgba(14,31,48,.98); stroke: rgba(189,216,244,.18); stroke-width: 1.2; }
+    .flow-node.is-active .node-card { stroke: rgba(88,214,255,.72); stroke-width: 1.8; }
+    .flow-view[data-flow="imagination"] .flow-node.is-active { filter: saturate(1.14) drop-shadow(0 0 16px rgba(155,123,255,.20)); }
+    .flow-view[data-flow="imagination"] .flow-node.is-active .node-card { stroke: rgba(155,123,255,.76); }
+    .flow-view[data-flow="environment"] .flow-node.is-active { filter: saturate(1.14) drop-shadow(0 0 16px rgba(70,230,168,.18)); }
+    .flow-view[data-flow="environment"] .flow-node.is-active .node-card { stroke: rgba(70,230,168,.72); }
+    .node-title { fill: var(--text); font-size: 14px; font-weight: 680; }
+    .node-title.tight { font-size: 12.7px; }
+    .node-meaning { fill: #d6e3f2; font-size: 11px; font-weight: 620; }
+    .node-role { fill: var(--muted); font-size: 9.6px; }
+    .node-tech { fill: var(--faint); font-size: 9px; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .node-kicker, .flow-label { fill: var(--faint); font-size: 8.8px; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .08em; }
+    .term-cyan { fill: var(--cyan); } .term-violet { fill: var(--violet); } .term-mint { fill: var(--mint); } .term-amber { fill: var(--amber); } .term-coral { fill: var(--coral); }
+    .port { fill: #07111f; stroke-width: 2; } .port-cyan { stroke: var(--cyan); } .port-violet { stroke: var(--violet); } .port-mint { stroke: var(--mint); } .port-amber { stroke: var(--amber); } .port-coral { stroke: var(--coral); }
+    .flow-edge { fill: none; stroke: rgba(149,173,202,.22); stroke-width: 2; opacity: .34; transition: stroke .3s ease,opacity .3s ease; }
+    .flow-edge.is-past { opacity: .58; }
+    .flow-edge.is-active { opacity: 1; stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: 8 10; animation: edge-flow 1.1s linear infinite; filter: drop-shadow(0 0 6px rgba(88,214,255,.38)); }
+    .flow-view[data-flow="imagination"] .flow-edge.is-active { stroke: var(--violet); filter: drop-shadow(0 0 6px rgba(155,123,255,.38)); }
+    .flow-view[data-flow="environment"] .flow-edge.is-active { stroke: var(--mint); filter: drop-shadow(0 0 6px rgba(70,230,168,.34)); }
+    .flow-edge.signal.is-active { stroke: var(--amber); }
+    .flow-edge.action.is-active { stroke: var(--coral); }
+    .flow-edge.loop { stroke-dasharray: 5 8; }
+    .edge-label { fill: var(--faint); font-size: 9px; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; }
+    @keyframes edge-flow { to { stroke-dashoffset: -36; } }
+    .detail-panel { min-width: 0; padding: 29px 27px; background: rgba(8,19,32,.82); }
+    .detail-flow { display: inline-flex; align-items: center; min-height: 25px; padding: 0 9px; border: 1px solid rgba(88,214,255,.25); border-radius: 999px; color: var(--cyan); background: rgba(88,214,255,.06); font: 650 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .06em; }
+    .detail-label { margin-top: 18px; color: var(--faint); font: 600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .09em; text-transform: uppercase; }
+    .detail-panel h2 { margin: 10px 0 4px; font-size: 27px; line-height: 1.13; letter-spacing: -.03em; }
+    .detail-meaning { margin: 0 0 12px; color: #d6e3f2; font-size: 14px; font-weight: 620; }
+    .detail-summary { min-height: 92px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.72; }
+    .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 20px 0 10px; }
+    .io-item { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.025); }
+    .io-item span, .role-box span { display: block; color: var(--faint); font-size: 10px; margin-bottom: 6px; }
+    .io-item strong { display: block; color: var(--text); font-size: 12px; line-height: 1.45; overflow-wrap: break-word; word-break: normal; }
+    .role-box { margin: 10px 0 0; padding: 12px 13px; border: 1px solid rgba(155,123,255,.2); border-radius: 12px; background: rgba(155,123,255,.045); }
+    .role-box strong { color: var(--violet); font-size: 12px; line-height: 1.5; }
+    .detail-evidence { margin-top: 20px; padding-top: 19px; border-top: 1px solid rgba(255,255,255,.08); }
+    .detail-evidence h3 { margin: 0 0 9px; font-size: 13px; }
+    .detail-evidence p { margin: 0 0 11px; color: var(--muted); font-size: 12px; line-height: 1.62; }
+    .detail-evidence a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cyan); text-decoration: none; font-size: 12px; }
+    .detail-evidence a:hover { text-decoration: underline; }
+    .status-line { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--faint); font-size: 11px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgba(70,230,168,.5); }
+    .step-strip { display: grid; gap: 1px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.06); }
+    .step-button { position: relative; min-height: 88px; padding: 14px; border: 0; background: #091522; color: var(--faint); text-align: left; cursor: pointer; }
+    .step-button:hover { background: #0d1b2b; color: var(--muted); }
+    .step-button.is-active { background: linear-gradient(180deg,rgba(88,214,255,.12),#0d1b2b); color: var(--text); }
+    .stage[data-current-flow="imagination"] .step-button.is-active { background: linear-gradient(180deg,rgba(155,123,255,.13),#0d1b2b); }
+    .stage[data-current-flow="environment"] .step-button.is-active { background: linear-gradient(180deg,rgba(70,230,168,.11),#0d1b2b); }
+    .step-button.is-active::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cyan); }
+    .stage[data-current-flow="imagination"] .step-button.is-active::before { background: var(--violet); }
+    .stage[data-current-flow="environment"] .step-button.is-active::before { background: var(--mint); }
+    .step-index { display: block; margin-bottom: 7px; font: 500 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .step-name { display: block; font-size: 11px; font-weight: 650; line-height: 1.38; overflow-wrap: break-word; word-break: normal; }
+    .caption { display: flex; justify-content: space-between; gap: 22px; margin: 20px 4px 0; color: var(--faint); font-size: 12px; line-height: 1.6; }
+    .caption strong { color: var(--muted); font-weight: 620; }
+    .content-stack { display: grid; gap: 24px; margin-top: 70px; }
+    .route-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .route-card { display: block; min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.025); color: var(--text); text-decoration: none; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
+    .route-card:hover { transform: translateY(-2px); border-color: var(--line-strong); background: rgba(255,255,255,.045); }
+    .route-card small { display: block; color: var(--faint); font: 600 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .07em; }
+    .route-card strong { display: block; margin-top: 8px; font-size: 18px; }
+    .route-card span { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .learning-section { padding: 30px; border: 1px solid rgba(255,255,255,.085); border-radius: 24px; background: linear-gradient(145deg,rgba(19,37,58,.7),rgba(8,19,32,.78)); box-shadow: inset 0 1px 0 rgba(255,255,255,.035); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .section-heading h2 { margin: 0; font-size: clamp(25px,3vw,38px); line-height: 1.12; letter-spacing: -.03em; }
+    .section-heading p:last-child { max-width: 680px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .compare-grid, .evidence-grid, .parameter-grid, .method-grid { display: grid; gap: 14px; }
+    .compare-grid { grid-template-columns: 1fr 1fr; }
+    .compare-card, .evidence-card, .parameter-card, .method-card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.026); }
+    .compare-card.posterior { border-color: rgba(88,214,255,.30); background: rgba(88,214,255,.035); }
+    .compare-card.prior { border-color: rgba(155,123,255,.32); background: rgba(155,123,255,.04); }
+    .card-label { color: var(--faint); font: 650 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .08em; }
+    .compare-card h3, .parameter-card h3, .method-card h3 { margin: 8px 0 10px; font-size: 20px; }
+    .formula { display: block; margin: 10px 0 14px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; color: #d8cfff; background: rgba(5,13,24,.65); font: 550 12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap: break-word; word-break: normal; }
+    .compare-card ul, .evidence-card ul, .method-card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .method-grid { grid-template-columns: repeat(3,1fr); }
+    .loss-lanes { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; align-items: stretch; }
+    .loss-card { position: relative; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #0b1827; }
+    .loss-card::after { content: "+"; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: var(--faint); font: 650 18px/1 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .loss-card:last-child::after { display: none; }
+    .loss-card strong { display: block; color: var(--cyan); font: 650 12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .loss-card:nth-child(2) strong { color: var(--violet); }
+    .loss-card:nth-child(3) strong { color: var(--coral); }
+    .loss-card span { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .parameter-grid { grid-template-columns: 1fr 1fr; }
+    .parameter-card.paper { border-color: rgba(88,214,255,.28); }
+    .parameter-card.code { border-color: rgba(255,200,92,.28); }
+    .parameter-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+    .param { padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; color: #d7e4f3; background: rgba(255,255,255,.025); font: 520 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .drift-note { margin-top: 14px; padding: 13px 14px; border-left: 2px solid var(--amber); color: var(--muted); background: rgba(255,200,92,.035); font-size: 12px; line-height: 1.65; }
+    .evidence-grid { grid-template-columns: repeat(3,1fr); }
+    .evidence-card { min-height: 190px; }
+    .evidence-card.direct { border-color: rgba(70,230,168,.28); }
+    .evidence-card.limit { border-color: rgba(255,200,92,.26); }
+    .evidence-card.audit { border-style: dashed; border-color: rgba(155,123,255,.30); }
+    .evidence-card h3 { margin: 8px 0 10px; font-size: 17px; }
+    .source-footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .mobile-card { display: none; }
+    @media (max-width: 1420px) {
+      .workspace { grid-template-columns: minmax(0,1fr) 370px; }
+      .term-rail { grid-template-columns: repeat(3,1fr); }
+      .method-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; align-items: start; }
+      .hero-links { justify-content: flex-start; }
+      .overview-loop { grid-template-columns: 1fr 1fr; }
+      .loop-item:last-child { grid-column: 1 / -1; }
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-wrap { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+      .detail-panel { min-height: 500px; }
+      .compare-grid, .parameter-grid, .evidence-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .topbar { padding: 0 16px; }
+      .top-meta span:not(:last-child) { display: none; }
+      main { width: min(100% - 24px,1700px); padding-top: 38px; }
+      .flow-tabs { grid-template-columns: 1fr; }
+      .flow-tab { min-height: 68px; }
+      .toolbar { align-items: flex-start; }
+      .toolbar-group { width: 100%; }
+      .toolbar-group:first-child { display: grid; grid-template-columns: 1fr 1fr 1fr auto; }
+      .toolbar-label { grid-column: 1 / -1; }
+      .tool-button { min-width: 0; }
+      .flow-view, .canvas { display: none; }
+      .canvas-wrap { padding: 18px; }
+      .mobile-flow { display: grid; gap: 12px; }
+      .mobile-parallel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 13px; border: 1px dashed rgba(155,123,255,.32); border-radius: 16px; background: rgba(155,123,255,.035); }
+      .mobile-parallel::before { content: "05 · PARALLEL BRANCHES · 并行支路"; grid-column: 1 / -1; color: var(--violet); font: 650 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .06em; }
+      .mobile-parallel .mobile-card { min-height: 148px; }
+      .mobile-card { --mobile-color: var(--cyan); position: relative; display: grid; gap: 6px; width: 100%; min-height: 128px; padding: 17px 17px 17px 21px; border: 1px solid var(--line); border-radius: 14px; background: rgba(14,31,48,.96); color: var(--muted); text-align: left; cursor: pointer; opacity: .46; overflow-wrap: break-word; word-break: normal; }
+      .mobile-flow[data-flow="imagination"] .mobile-card { --mobile-color: var(--violet); }
+      .mobile-flow[data-flow="environment"] .mobile-card { --mobile-color: var(--mint); }
+      .mobile-card::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px; background: var(--mobile-color); opacity: .45; }
+      .mobile-card.is-past { opacity: .76; }
+      .mobile-card.is-active { opacity: 1; border-color: var(--mobile-color); background: color-mix(in srgb,var(--mobile-color),transparent 92%); }
+      .mobile-card small { color: var(--faint); font: 600 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .mobile-card strong { color: var(--mobile-color); font: 650 14px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap: break-word; }
+      .mobile-card span { color: #d6e3f2; font-size: 13px; font-weight: 620; }
+      .mobile-card em { color: var(--muted); font-size: 12px; line-height: 1.58; font-style: normal; }
+      .step-strip { grid-template-columns: 1fr !important; }
+      .step-button { min-height: 70px; }
+      .term-rail { grid-template-columns: 1fr 1fr; }
+      .learning-section { padding: 22px 18px; }
+      .section-heading { display: grid; }
+      .loss-lanes { grid-template-columns: 1fr; }
+      .loss-card::after { content: "+"; right: 50%; top: auto; bottom: -18px; transform: translateX(50%); }
+      .caption { display: grid; }
+      .route-nav { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .term-rail, .overview-loop { grid-template-columns: 1fr; }
+      .mobile-parallel { grid-template-columns: 1fr; }
+      .loop-item:last-child { grid-column: auto; }
+      .io-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 38px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a>
+      <div class="top-meta"><span>Model-based RL</span><span>DreamerV3 · 2025</span><span>论文 + 固定代码快照</span></div>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Latent world model · actor–critic · closed learning loop</p>
+          <h1 id="page-title"><span class="title-line">DreamerV3</span><span class="title-line">从真实经验到潜在想象</span></h1>
+          <p class="hero-copy">DreamerV3 用 <strong>discrete RSSM</strong> 学习环境状态与动作后果，在 <strong>latent imagination</strong> 中训练 Actor 和 Critic，再回到真实环境持续采集经验。页面将观测后验、先验想象和真实交互分成三条可播放流程。</p>
+        </div>
+        <div class="hero-links" aria-label="一手来源">
+          <a class="link-chip" href="https://www.nature.com/articles/s41586-025-08744-2" target="_blank" rel="noreferrer">Nature 论文 ↗</a>
+          <a class="link-chip" href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noreferrer">作者项目页 ↗</a>
+          <a class="link-chip" href="https://github.com/danijar/dreamerv3" target="_blank" rel="noreferrer">作者仓库 ↗</a>
+        </div>
+      </section>
+
+      <section class="overview-loop" aria-label="DreamerV3 总闭环">
+        <div class="loop-item"><small>01 · EXPERIENCE</small><strong>Real Experience</strong><span>真实观测、动作、奖励与终止信号</span></div>
+        <div class="loop-item"><small>02 · MODEL</small><strong>World Model Learning</strong><span>学习潜在状态与动作条件动力学</span></div>
+        <div class="loop-item"><small>03 · IMAGINE</small><strong>Latent Imagination</strong><span>由 Prior 递归生成未来状态</span></div>
+        <div class="loop-item"><small>04 · LEARN</small><strong>Actor–Critic Learning</strong><span>用 Lambda Return 学习行为</span></div>
+        <div class="loop-item"><small>05 · ACT</small><strong>Real Action</strong><span>Actor 执行动作并获得新经验</span></div>
+      </section>
+
+      <nav class="term-rail" aria-label="DreamerV3 重点术语">
+        <button class="term-card" type="button" data-term-flow="world" data-term-node="posterior"><strong>Posterior State</strong><span>后验状态</span><em>融合当前观测，校正 latent</em></button>
+        <button class="term-card" type="button" data-tone="violet" data-term-flow="imagination" data-term-node="priorRollout"><strong>Prior Rollout</strong><span>先验推演</span><em>不读取新观测，预测未来状态</em></button>
+        <button class="term-card" type="button" data-tone="violet" data-term-flow="world" data-term-node="recurrent"><strong>RSSM</strong><span>递归状态空间模型</span><em>连接记忆、随机状态与动作</em></button>
+        <button class="term-card" type="button" data-tone="coral" data-term-flow="imagination" data-term-node="actor"><strong>Actor Policy</strong><span>策略网络</span><em>根据 model state 采样动作</em></button>
+        <button class="term-card" type="button" data-tone="amber" data-term-flow="imagination" data-term-node="lambdaReturn"><strong>Lambda Return</strong><span>多步回报</span><em>结合奖励与 Critic bootstrap</em></button>
+        <button class="term-card" type="button" data-tone="mint" data-term-flow="world" data-term-node="heads"><strong>Continue Head</strong><span>继续概率预测</span><em>学习 non-terminal target 与轨迹权重</em></button>
+      </nav>
+
+      <section class="stage" id="flowStage" data-current-flow="world" aria-label="DreamerV3 交互流程图">
+        <div class="flow-tabs" role="tablist" aria-label="选择学习流程">
+          <button class="flow-tab" id="worldTab" type="button" role="tab" data-flow="world" aria-selected="true" aria-controls="worldFlow"><small>01 · OBSERVED PATH</small><strong>Learn World Model</strong><span>从真实经验学习世界模型</span></button>
+          <button class="flow-tab" id="imaginationTab" type="button" role="tab" data-flow="imagination" aria-selected="false" aria-controls="imaginationFlow"><small>02 · PRIOR PATH</small><strong>Learn in Imagination</strong><span>在潜在想象中学习行为</span></button>
+          <button class="flow-tab" id="environmentTab" type="button" role="tab" data-flow="environment" aria-selected="false" aria-controls="environmentFlow"><small>03 · REAL LOOP</small><strong>Act in Environment</strong><span>进入真实环境采集新经验</span></button>
+        </div>
+        <div class="toolbar">
+          <div class="toolbar-group"><span class="toolbar-label">Flow control</span><button class="tool-button" id="prevStep" type="button">上一步</button><button class="tool-button play-button" id="playPause" type="button">Play · 播放</button><button class="tool-button" id="nextStep" type="button">下一步</button><span class="step-counter" id="stepCounter" aria-live="polite">01 / 07</span></div>
+          <div class="toolbar-group" aria-label="解释层级"><span class="toolbar-label">Explanation</span><button class="tool-button view-toggle" type="button" data-level="beginner" aria-pressed="true">初学</button><button class="tool-button view-toggle" type="button" data-level="technical" aria-pressed="false">技术</button></div>
+        </div>
+        <div class="workspace">
+          <div class="canvas-wrap">
+            <div class="flow-view" id="worldFlow" data-flow="world" role="tabpanel" aria-labelledby="worldTab">
+              <svg class="canvas" viewBox="0 0 1340 720" role="img" aria-labelledby="worldSvgTitle worldSvgDesc">
+                <title id="worldSvgTitle">DreamerV3 世界模型学习流程</title><desc id="worldSvgDesc">回放序列经过观测编码器和 RSSM 后验，随后并行进入预测头和先验后验对齐损失，最终合并损失更新世界模型。</desc>
+                <defs><marker id="arrowWorld" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#718198"/></marker></defs>
+                <text class="flow-label" x="60" y="74">OBSERVED POSTERIOR PATH · CURRENT OBSERVATION IS AVAILABLE</text>
+                <path class="flow-edge" data-edge-step="2" d="M225 335H272" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge action" data-edge-step="3" d="M440 335H487" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge" data-edge-step="4" d="M655 335H702" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge" data-edge-step="5" d="M870 315C930 315 918 205 970 205" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge latent" data-edge-step="5" d="M870 355C930 355 918 485 970 485" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge signal" data-edge-step="6" d="M1140 205C1200 205 1194 326 1225 326" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge signal" data-edge-step="6" d="M1140 485C1200 485 1194 364 1225 364" marker-end="url(#arrowWorld)"/>
+                <path class="flow-edge loop" data-edge-step="7" d="M1262 420C1262 650 702 650 702 535" marker-end="url(#arrowWorld)"/>
+                <text class="edge-label" x="890" y="276">posterior model state</text><text class="edge-label" x="886" y="420">prior / posterior distributions</text>
+                <g class="flow-node" data-node="replay" data-step="1" tabindex="0" role="button" aria-label="Replay Sequence 回放序列"><rect class="node-card" x="55" y="270" width="170" height="130" rx="16"/><text class="node-kicker" x="73" y="294">01 · EXPERIENCE</text><text class="node-title term-cyan" x="73" y="323">Replay Sequence</text><text class="node-meaning" x="73" y="346">回放序列</text><text class="node-role" x="73" y="370">提供 x · a · r · terminal</text><text class="node-tech technical-only" x="73" y="390">construct continue target c</text></g>
+                <g class="flow-node" data-node="encoder" data-step="2" tabindex="0" role="button" aria-label="Observation Encoder 观测编码器"><rect class="node-card" x="272" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="290" y="294">02 · ENCODE</text><text class="node-title term-cyan" x="290" y="323">Observation Encoder</text><text class="node-meaning" x="290" y="346">观测编码器</text><text class="node-role" x="290" y="370">观测 → embedding</text><text class="node-tech technical-only" x="290" y="390">x_t → enc(x_t)</text></g>
+                <g class="flow-node" data-node="recurrent" data-step="3" tabindex="0" role="button" aria-label="Recurrent State 递归状态"><rect class="node-card" x="487" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="505" y="294">03 · MEMORY</text><text class="node-title term-violet" x="505" y="323">Recurrent State h_t</text><text class="node-meaning" x="505" y="346">递归状态</text><text class="node-role" x="505" y="370">汇聚过去 state + action</text><text class="node-tech technical-only" x="505" y="390">h_t = f(h,z,a)</text></g>
+                <g class="flow-node" data-node="posterior" data-step="4" tabindex="0" role="button" aria-label="Posterior State 后验状态"><rect class="node-card" x="702" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="720" y="294">04 · INFER</text><text class="node-title term-violet" x="720" y="323">Posterior State z_t</text><text class="node-meaning" x="720" y="346">后验状态</text><text class="node-role" x="720" y="370">融合 h_t + 当前观测</text><text class="node-tech technical-only" x="720" y="390">q(z_t | h_t, x_t)</text></g>
+                <g class="flow-node" data-node="heads" data-step="5" tabindex="0" role="button" aria-label="Prediction Heads 预测头"><rect class="node-card" x="970" y="140" width="170" height="130" rx="16"/><text class="node-kicker" x="988" y="164">05A · PREDICT</text><text class="node-title term-mint" x="988" y="193">Prediction Heads</text><text class="node-meaning" x="988" y="216">预测头</text><text class="node-role" x="988" y="240">重建 x · 预测 r 与 c</text><text class="node-tech technical-only" x="988" y="260">decoder · reward · continue</text></g>
+                <g class="flow-node" data-node="klAlignment" data-step="5" tabindex="0" role="button" aria-label="Prior Posterior Alignment 先验后验对齐"><rect class="node-card" x="970" y="420" width="170" height="130" rx="16"/><text class="node-kicker" x="988" y="444">05B · ALIGN</text><text class="node-title tight term-violet" x="988" y="473">Prior / Posterior Align</text><text class="node-meaning" x="988" y="496">先验—后验对齐</text><text class="node-role" x="988" y="520">Dynamics KL + Rep KL</text><text class="node-tech technical-only" x="988" y="540">two stop-gradient directions</text></g>
+                <g class="flow-node" data-node="lossMerge" data-step="6" tabindex="0" role="button" aria-label="Weighted Loss Merge 加权损失汇合"><rect class="node-card" x="1170" y="285" width="150" height="135" rx="16"/><text class="node-kicker" x="1188" y="309">06 · MERGE</text><text class="node-title tight term-amber" x="1188" y="338">Weighted Loss Merge</text><text class="node-meaning" x="1188" y="361">加权损失汇合</text><text class="node-role" x="1188" y="385">Prediction + Dyn + Rep</text><text class="node-tech technical-only" x="1188" y="405">1.0 + 1.0 + 0.1</text></g>
+                <g class="flow-node" data-node="worldUpdate" data-step="7" tabindex="0" role="button" aria-label="World Model Update 世界模型更新"><rect class="node-card" x="607" y="535" width="190" height="110" rx="16"/><text class="node-kicker" x="625" y="559">07 · OPTIMIZE</text><text class="node-title term-cyan" x="625" y="588">World Model Update</text><text class="node-meaning" x="625" y="611">世界模型更新</text><text class="node-role" x="625" y="632">更新表征与预测组件</text></g>
+              </svg>
+            </div>
+
+            <div class="flow-view" id="imaginationFlow" data-flow="imagination" role="tabpanel" aria-labelledby="imaginationTab" hidden>
+              <svg class="canvas" viewBox="0 0 1340 720" role="img" aria-labelledby="imagSvgTitle imagSvgDesc">
+                <title id="imagSvgTitle">DreamerV3 潜在想象学习流程</title><desc id="imagSvgDesc">从回放中的后验状态出发，Actor 采样动作，RSSM Prior 预测未来状态，Reward Continue 与 Critic 生成 Lambda Return，随后更新 Actor 和 Critic。</desc>
+                <defs><marker id="arrowImag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#718198"/></marker></defs>
+                <text class="flow-label" x="60" y="74">LATENT IMAGINATION PATH · NO NEW ENVIRONMENT OBSERVATION</text>
+                <path class="flow-edge" data-edge-step="2" d="M225 335H272" marker-end="url(#arrowImag)"/><path class="flow-edge action" data-edge-step="3" d="M440 335H487" marker-end="url(#arrowImag)"/><path class="flow-edge latent" data-edge-step="4" d="M655 335H702" marker-end="url(#arrowImag)"/><path class="flow-edge signal" data-edge-step="5" d="M870 335H917" marker-end="url(#arrowImag)"/><path class="flow-edge signal" data-edge-step="6" d="M1085 335H1132" marker-end="url(#arrowImag)"/><path class="flow-edge loop" data-edge-step="7" d="M1215 420C1215 665 428 665 428 520" marker-end="url(#arrowImag)"/>
+                <text class="edge-label" x="505" y="244">imagined action conditions transition</text><text class="edge-label" x="736" y="244">15 transitions = 16 states</text>
+                <g class="flow-node" data-node="posteriorStarts" data-step="1" tabindex="0" role="button" aria-label="Posterior Start States 后验起点"><rect class="node-card" x="55" y="270" width="170" height="130" rx="16"/><text class="node-kicker" x="73" y="294">01 · START</text><text class="node-title term-cyan" x="73" y="323">Posterior Start States</text><text class="node-meaning" x="73" y="346">后验起点</text><text class="node-role" x="73" y="370">从 Replay 取已观测状态</text><text class="node-tech technical-only" x="73" y="390">starts from q(z|h,x)</text></g>
+                <g class="flow-node" data-node="actor" data-step="2" tabindex="0" role="button" aria-label="Actor Policy 策略网络"><rect class="node-card" x="272" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="290" y="294">02 · ACT</text><text class="node-title term-coral" x="290" y="323">Actor Policy</text><text class="node-meaning" x="290" y="346">策略网络</text><text class="node-role" x="290" y="370">根据 s_t 采样动作</text><text class="node-tech technical-only" x="290" y="390">π(a_t | s_t)</text></g>
+                <g class="flow-node" data-node="priorRollout" data-step="3" tabindex="0" role="button" aria-label="RSSM Prior Rollout 先验推演"><rect class="node-card" x="487" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="505" y="294">03 · IMAGINE</text><text class="node-title term-violet" x="505" y="323">RSSM Prior Rollout</text><text class="node-meaning" x="505" y="346">RSSM 先验推演</text><text class="node-role" x="505" y="370">状态 + 动作 → 未来 latent</text><text class="node-tech technical-only" x="505" y="390">p(z_(t+1) | h_(t+1))</text></g>
+                <g class="flow-node" data-node="imagOutcomes" data-step="4" tabindex="0" role="button" aria-label="Reward Continue Prediction 奖励与继续预测"><rect class="node-card" x="702" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="720" y="294">04 · SCORE SIGNALS</text><text class="node-title tight term-mint" x="720" y="323">Reward / Continue</text><text class="node-meaning" x="720" y="346">奖励与继续预测</text><text class="node-role" x="720" y="370">提供回报与轨迹权重</text><text class="node-tech technical-only" x="720" y="390">r_hat_t · c_hat_t</text></g>
+                <g class="flow-node" data-node="critic" data-step="5" tabindex="0" role="button" aria-label="Critic Value 价值估计"><rect class="node-card" x="917" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="935" y="294">05 · VALUE</text><text class="node-title term-amber" x="935" y="323">Critic Value</text><text class="node-meaning" x="935" y="346">价值估计</text><text class="node-role" x="935" y="370">预测未来回报分布</text><text class="node-tech technical-only" x="935" y="390">v(R_t | s_t)</text></g>
+                <g class="flow-node" data-node="lambdaReturn" data-step="6" tabindex="0" role="button" aria-label="Lambda Return 多步回报"><rect class="node-card" x="1132" y="270" width="168" height="150" rx="16"/><text class="node-kicker" x="1150" y="294">06 · TARGET</text><text class="node-title term-amber" x="1150" y="323">Lambda Return</text><text class="node-meaning" x="1150" y="346">多步回报</text><text class="node-role" x="1150" y="370">奖励 + current Critic bootstrap</text><text class="node-tech technical-only" x="1150" y="390">λ = .95 · effective γ ≈ .997</text><text class="node-tech technical-only" x="1150" y="406">Slow Value = EMA regularizer</text></g>
+                <g class="flow-node" data-node="behaviorUpdate" data-step="7" tabindex="0" role="button" aria-label="Actor Critic Update 行为更新"><rect class="node-card" x="325" y="520" width="205" height="115" rx="16"/><text class="node-kicker" x="343" y="544">07 · OPTIMIZE</text><text class="node-title term-coral" x="343" y="573">Actor / Critic Update</text><text class="node-meaning" x="343" y="596">策略与价值更新</text><text class="node-role" x="343" y="618">提高高回报动作概率并校准 value</text></g>
+              </svg>
+            </div>
+
+            <div class="flow-view" id="environmentFlow" data-flow="environment" role="tabpanel" aria-labelledby="environmentTab" hidden>
+              <svg class="canvas" viewBox="0 0 1340 720" role="img" aria-labelledby="envSvgTitle envSvgDesc">
+                <title id="envSvgTitle">DreamerV3 真实环境交互闭环</title><desc id="envSvgDesc">当前观测与上一动作形成后验模型状态，Actor 直接采样动作，环境返回新经验并写入 Replay，训练继续进行。</desc>
+                <defs><marker id="arrowEnv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#718198"/></marker></defs>
+                <text class="flow-label" x="60" y="74">REAL ENVIRONMENT LOOP · ACTOR SAMPLES DIRECTLY · NO CEM / MPC</text>
+                <path class="flow-edge" data-edge-step="2" d="M225 335H272" marker-end="url(#arrowEnv)"/><path class="flow-edge action" data-edge-step="3" d="M440 335H487" marker-end="url(#arrowEnv)"/><path class="flow-edge action" data-edge-step="4" d="M655 335H702" marker-end="url(#arrowEnv)"/><path class="flow-edge" data-edge-step="5" d="M870 335H917" marker-end="url(#arrowEnv)"/><path class="flow-edge" data-edge-step="6" d="M1085 335H1132" marker-end="url(#arrowEnv)"/><path class="flow-edge loop" data-edge-step="7" d="M1216 420C1216 665 165 665 165 520" marker-end="url(#arrowEnv)"/>
+                <text class="edge-label" x="493" y="246">direct policy sample</text><text class="edge-label" x="740" y="246">real state transition</text><text class="edge-label" x="430" y="611">new data improves model and behavior learning</text>
+                <g class="flow-node" data-node="currentObservation" data-step="1" tabindex="0" role="button" aria-label="Current Observation 当前观测"><rect class="node-card" x="55" y="270" width="170" height="130" rx="16"/><text class="node-kicker" x="73" y="294">01 · OBSERVE</text><text class="node-title term-cyan" x="73" y="323">Current Observation</text><text class="node-meaning" x="73" y="346">当前观测</text><text class="node-role" x="73" y="370">读取真实环境反馈</text><text class="node-tech technical-only" x="73" y="390">image or vector x_t</text></g>
+                <g class="flow-node" data-node="currentPosterior" data-step="2" tabindex="0" role="button" aria-label="Posterior Model State 当前模型状态"><rect class="node-card" x="272" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="290" y="294">02 · INFER</text><text class="node-title tight term-violet" x="290" y="323">Posterior Model State</text><text class="node-meaning" x="290" y="346">当前模型状态</text><text class="node-role" x="290" y="370">融合记忆、动作与观测</text><text class="node-tech technical-only" x="290" y="390">s_t = {h_t, z_t}</text></g>
+                <g class="flow-node" data-node="realActor" data-step="3" tabindex="0" role="button" aria-label="Actor Action 策略动作"><rect class="node-card" x="487" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="505" y="294">03 · SAMPLE</text><text class="node-title term-coral" x="505" y="323">Actor Action</text><text class="node-meaning" x="505" y="346">策略动作</text><text class="node-role" x="505" y="370">从 policy distribution 采样</text><text class="node-tech technical-only" x="505" y="390">no lookahead search</text></g>
+                <g class="flow-node" data-node="environmentTransition" data-step="4" tabindex="0" role="button" aria-label="Environment Transition 环境转移"><rect class="node-card" x="702" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="720" y="294">04 · EXECUTE</text><text class="node-title tight term-mint" x="720" y="323">Environment Transition</text><text class="node-meaning" x="720" y="346">环境转移</text><text class="node-role" x="720" y="370">执行动作并改变真实 state</text><text class="node-tech technical-only" x="720" y="390">environment dynamics</text></g>
+                <g class="flow-node" data-node="newExperience" data-step="5" tabindex="0" role="button" aria-label="New Experience 新经验"><rect class="node-card" x="917" y="270" width="168" height="130" rx="16"/><text class="node-kicker" x="935" y="294">05 · FEEDBACK</text><text class="node-title term-cyan" x="935" y="323">New Experience</text><text class="node-meaning" x="935" y="346">新经验</text><text class="node-role" x="935" y="370">获得 x_next · r · terminal</text><text class="node-tech technical-only" x="935" y="390">real feedback tuple</text></g>
+                <g class="flow-node" data-node="replayBuffer" data-step="6" tabindex="0" role="button" aria-label="Replay Buffer 经验存储"><rect class="node-card" x="1132" y="270" width="168" height="150" rx="16"/><text class="node-kicker" x="1150" y="294">06 · STORE</text><text class="node-title term-cyan" x="1150" y="323">Replay Buffer</text><text class="node-meaning" x="1150" y="346">经验存储</text><text class="node-role" x="1150" y="370">记录轨迹供训练采样</text><text class="node-tech technical-only" x="1150" y="390">batch: sequences × steps</text></g>
+                <g class="flow-node" data-node="continueLearning" data-step="7" tabindex="0" role="button" aria-label="Continue Learning 持续学习"><rect class="node-card" x="55" y="520" width="220" height="115" rx="16"/><text class="node-kicker" x="73" y="544">07 · LOOP</text><text class="node-title term-mint" x="73" y="573">Continue Learning</text><text class="node-meaning" x="73" y="596">持续学习</text><text class="node-role" x="73" y="618">更新 World Model · Actor · Critic</text></g>
+              </svg>
+            </div>
+
+            <div class="mobile-flow" data-flow="world" aria-label="世界模型学习移动端纵向流程">
+              <button class="mobile-card" type="button" data-mobile-node="replay" data-mobile-step="1"><small>01 · EXPERIENCE</small><strong>Replay Sequence</strong><span>回放序列</span><em>提供 observation、action、reward 与 terminal flag。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="encoder" data-mobile-step="2"><small>02 · ENCODE</small><strong>Observation Encoder</strong><span>观测编码器</span><em>把图像或向量压缩为 embedding。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="recurrent" data-mobile-step="3"><small>03 · MEMORY</small><strong>Recurrent State h_t</strong><span>递归状态</span><em>汇聚过去状态与上一动作。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="posterior" data-mobile-step="4"><small>04 · INFER</small><strong>Posterior State z_t</strong><span>后验状态</span><em>融合当前观测，校正 latent。</em></button>
+              <div class="mobile-parallel" aria-label="并行训练支路">
+                <button class="mobile-card" type="button" data-mobile-node="heads" data-mobile-step="5"><small>05A · PREDICT</small><strong>Prediction Heads</strong><span>预测支路</span><em>重建观测，预测 reward 与 continue。</em></button>
+                <button class="mobile-card" type="button" data-mobile-node="klAlignment" data-mobile-step="5"><small>05B · ALIGN</small><strong>Prior / Posterior Alignment</strong><span>先验—后验对齐</span><em>并行计算 Dynamics KL 与 Representation KL。</em></button>
+              </div>
+              <button class="mobile-card" type="button" data-mobile-node="lossMerge" data-mobile-step="6"><small>06 · MERGE</small><strong>Weighted Loss Merge</strong><span>加权损失汇合</span><em>合并 prediction、dynamics 与 representation losses。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="worldUpdate" data-mobile-step="7"><small>07 · OPTIMIZE</small><strong>World Model Update</strong><span>世界模型更新</span><em>使用总损失更新表征与预测组件。</em></button>
+            </div>
+            <div class="mobile-flow" data-flow="imagination" aria-label="潜在想象学习移动端纵向流程" hidden>
+              <button class="mobile-card" type="button" data-mobile-node="posteriorStarts" data-mobile-step="1"><small>01 · START</small><strong>Posterior Start States</strong><span>后验起点</span><em>从 Replay 选取已观测 model states。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="actor" data-mobile-step="2"><small>02 · ACT</small><strong>Actor Policy</strong><span>策略网络</span><em>根据当前 model state 采样动作。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="priorRollout" data-mobile-step="3"><small>03 · IMAGINE</small><strong>RSSM Prior Rollout</strong><span>RSSM 先验推演</span><em>在无新观测条件下递归生成未来状态。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="imagOutcomes" data-mobile-step="4"><small>04 · SIGNALS</small><strong>Reward / Continue Prediction</strong><span>奖励与继续预测</span><em>给想象轨迹提供回报与权重。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="critic" data-mobile-step="5"><small>05 · VALUE</small><strong>Critic Value</strong><span>价值估计</span><em>预测每个状态之后的回报分布。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="lambdaReturn" data-mobile-step="6"><small>06 · TARGET</small><strong>Lambda Return</strong><span>多步回报</span><em>组合预测奖励与当前 Critic bootstrap。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="behaviorUpdate" data-mobile-step="7"><small>07 · OPTIMIZE</small><strong>Actor / Critic Update</strong><span>策略与价值更新</span><em>提高高回报动作概率并校准 value。</em></button>
+            </div>
+            <div class="mobile-flow" data-flow="environment" aria-label="真实环境交互移动端纵向流程" hidden>
+              <button class="mobile-card" type="button" data-mobile-node="currentObservation" data-mobile-step="1"><small>01 · OBSERVE</small><strong>Current Observation</strong><span>当前观测</span><em>读取真实环境反馈。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="currentPosterior" data-mobile-step="2"><small>02 · INFER</small><strong>Posterior Model State</strong><span>当前模型状态</span><em>融合记忆、上一动作与当前观测。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="realActor" data-mobile-step="3"><small>03 · SAMPLE</small><strong>Actor Action</strong><span>策略动作</span><em>直接从 policy distribution 采样。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="environmentTransition" data-mobile-step="4"><small>04 · EXECUTE</small><strong>Environment Transition</strong><span>环境转移</span><em>执行动作并改变真实状态。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="newExperience" data-mobile-step="5"><small>05 · FEEDBACK</small><strong>New Experience</strong><span>新经验</span><em>获得下一观测、奖励与终止标志。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="replayBuffer" data-mobile-step="6"><small>06 · STORE</small><strong>Replay Buffer</strong><span>经验存储</span><em>记录轨迹，供后续训练采样。</em></button>
+              <button class="mobile-card" type="button" data-mobile-node="continueLearning" data-mobile-step="7"><small>07 · LOOP</small><strong>Continue Learning</strong><span>持续学习</span><em>继续更新 World Model、Actor 与 Critic。</em></button>
+            </div>
+          </div>
+
+          <aside class="detail-panel" aria-live="polite">
+            <span class="detail-flow" id="detailFlow">Learn World Model</span>
+            <div class="detail-label" id="detailLabel">Step 01 · Beginner view</div>
+            <h2 id="detailTitle">Replay Sequence</h2><p class="detail-meaning" id="detailMeaning">回放序列</p><p class="detail-summary" id="detailSummary">真实交互产生的时序经验进入 Replay Buffer，供世界模型按序列采样训练。</p>
+            <div class="io-grid"><div class="io-item"><span>INPUT · 输入</span><strong id="detailInput">Observation · Action · Reward · Terminal</strong></div><div class="io-item"><span>OUTPUT · 输出</span><strong id="detailOutput">Training Sequence</strong></div></div>
+            <div class="role-box"><span>RESPONSIBILITY · 本环职责</span><strong id="detailRole">保存真实因果顺序，提供监督信号</strong></div>
+            <div class="detail-evidence"><h3>Evidence · 证据范围</h3><p id="detailEvidence">Nature 学习算法与当前作者仓库均以 replay sequences 作为训练入口。</p><a id="detailLink" href="https://www.nature.com/articles/s41586-025-08744-2" target="_blank" rel="noreferrer">打开对应一手来源 ↗</a></div>
+            <div class="status-line"><span class="status-dot"></span><span>教学重绘 · 论文与固定代码快照交叉核验</span></div>
+          </aside>
+        </div>
+        <div class="step-strip" id="stepStrip" aria-label="流程步骤"></div>
+      </section>
+      <div class="caption"><span><strong>颜色：</strong>青色=观测与数据；紫色=latent / prior；珊瑚色=动作；琥珀色=奖励与价值；绿色=环境反馈与 continuation。</span><span>键盘：Tab 聚焦节点，Enter / Space 展开；流程标签支持左右方向键。</span></div>
+
+      <div class="content-stack">
+        <section class="learning-section" aria-labelledby="posterior-prior-title">
+          <div class="section-heading"><div><p class="section-kicker">Core distinction</p><h2 id="posterior-prior-title">Posterior 融合当前观测，Prior 推演未来</h2></div><p>两条路径共享 RSSM 动力学。Posterior 融合当前观测，Prior 只使用递归状态生成随机 latent。理解这一区别，才能准确阅读 DreamerV3 的训练和想象链。</p></div>
+          <div class="compare-grid">
+            <article class="compare-card posterior"><span class="card-label">POSTERIOR · 后验状态</span><h3>观测校正路径</h3><code class="formula">q(z_t | h_t, x_t)</code><ul><li>输入：由过去状态与动作更新的 h_t，加上当前观测 x_t</li><li>用途：世界模型训练、真实环境交互、想象起点</li><li>核心职责：把当前视觉或传感信息写入 latent state</li></ul></article>
+            <article class="compare-card prior"><span class="card-label">PRIOR · 先验预测</span><h3>无新观测推演路径</h3><code class="formula">p(z_t | h_t)</code><ul><li>输入：递归状态 h_t</li><li>用途：动作条件动力学预测、latent imagination</li><li>核心职责：在模型内部生成未来 stochastic state</li></ul></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="method-title">
+          <div class="section-heading"><div><p class="section-kicker">Research analysis</p><h2 id="method-title">目的、输入输出与因果链</h2></div><p>页面按科研调研框架组织：先明确研究目的，再说明输入输出、方法链条和可验证效果。</p></div>
+          <div class="method-grid">
+            <article class="method-card"><span class="card-label">01 · PURPOSE</span><h3>研究目的</h3><ul><li>用固定超参数覆盖多类控制任务</li><li>减少真实环境中的昂贵试错</li><li>让 Actor / Critic 在模型想象中学习</li></ul></article>
+            <article class="method-card"><span class="card-label">02 · INPUT / OUTPUT</span><h3>输入与输出</h3><ul><li>输入：observation、action、reward、terminal flag</li><li>中间：s_t = {h_t, z_t}</li><li>输出：重建、reward、continue、policy 与 value</li></ul></article>
+            <article class="method-card"><span class="card-label">03 · CAUSAL CHAIN</span><h3>因果关系</h3><ul><li>Action 条件化下一 latent state</li><li>World Model 质量决定想象目标质量</li><li>Actor 改变真实交互分布，新经验再次训练模型</li></ul></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="loss-title">
+          <div class="section-heading"><div><p class="section-kicker">Parallel objectives</p><h2 id="loss-title">三类损失并行约束同一 model state</h2></div><p>Prediction Heads 与两类 KL 对齐属于并行训练支路。加权汇合发生在支路计算之后，避免把它们误读成连续网络层。</p></div>
+          <div class="loss-lanes">
+            <article class="loss-card"><strong>Prediction Loss · 预测损失</strong><span>Decoder、Reward Head 和 Continue Head 从 posterior state 预测观测与任务信号。论文权重 1.0。</span></article>
+            <article class="loss-card"><strong>Dynamics Loss · 动力学损失</strong><span>让 Prior 接近 stop-gradient Posterior，训练无观测预测能力。论文权重 1.0。</span></article>
+            <article class="loss-card"><strong>Representation Loss · 表征损失</strong><span>让 Posterior 接近 stop-gradient Prior，约束观测表示可预测。论文权重 0.1。</span></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="parameter-title">
+          <div class="section-heading"><div><p class="section-kicker">Version-aware parameters</p><h2 id="parameter-title">论文参数与当前代码默认值分开阅读</h2></div><p>Nature 发表版定义论文结果口径；当前作者仓库反映 2026-05-25 固定提交的实现状态。两组数字各自保留来源。</p></div>
+          <div class="parameter-grid">
+            <article class="parameter-card paper"><span class="card-label">NATURE · 2025</span><h3>论文代表设置</h3><div class="parameter-list"><span class="param">Default ≈ 200M</span><span class="param">Pred / Dyn / Rep = 1 / 1 / .1</span><span class="param">Free Bits = 1 nat</span><span class="param">Unimix = 1%</span><span class="param">γ = .997</span><span class="param">λ = .95</span><span class="param">16 imagined states</span><span class="param">Entropy = 3e-4</span><span class="param">LaProp β2 = .99</span><span class="param">1 × A100 / agent</span></div></article>
+            <article class="parameter-card code"><span class="card-label">AUTHOR REIMPLEMENTATION · e3f0224</span><h3>当前仓库默认</h3><div class="parameter-list"><span class="param">Batch = 16 × 64</span><span class="param">deter = 8192</span><span class="param">stoch = 32 × 64</span><span class="param">imag_length = 15</span><span class="param">15 transitions = 16 states</span><span class="param">bfloat16</span><span class="param">CUDA</span><span class="param">LaProp β2 = .999</span><span class="param">slowtar = false</span><span class="param">ac_grads = false</span></div><div class="drift-note">当前 continuation target 已吸收约 0.997 的有效折扣，imagination loss 不会再次乘同一系数。当前 Encoder / Decoder 的缩放实现也与 Nature Methods 描述存在版本差异。</div></article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-labelledby="evidence-title">
+          <div class="section-heading"><div><p class="section-kicker">Evidence boundary</p><h2 id="evidence-title">结果、限制与复现状态同时呈现</h2></div><p>效果结论来自论文；计算路径来自固定代码快照；本站完成结构审计和教学重绘，尚未运行完整 benchmark。</p></div>
+          <div class="evidence-grid">
+            <article class="evidence-card direct"><span class="card-label">PAPER DIRECTLY SUPPORTS</span><h3>跨领域固定配置</h3><ul><li>8 个领域、150 多个任务</li><li>覆盖图像与向量观测、离散与连续动作</li><li>Minecraft Diamond 结果受论文动作空间、环境修正和训练预算约束</li></ul></article>
+            <article class="evidence-card limit"><span class="card-label">LIMITATIONS</span><h3>模型偏差与现实边界</h3><ul><li>World Model 误差会改变行为学习目标</li><li>证据主要来自游戏和模拟控制</li><li>默认 200M 模型的完整训练成本较高</li></ul></article>
+            <article class="evidence-card audit"><span class="card-label">LOCAL AUDIT STATUS</span><h3>代码结构已核验</h3><ul><li>Posterior / Prior、三类损失、想象和 Actor–Critic 路径已定位</li><li>真实交互由 Actor 直接采样动作</li><li>本站尚未复跑 Nature 结果</li></ul></article>
+          </div>
+          <div class="source-footer"><a class="link-chip" href="https://www.nature.com/articles/s41586-025-08744-2" target="_blank" rel="noreferrer">论文方法与结果 ↗</a><a class="link-chip" href="https://github.com/danijar/dreamerv3" target="_blank" rel="noreferrer">作者实现 ↗</a><a class="link-chip" href="https://arxiv.org/abs/2301.04104" target="_blank" rel="noreferrer">早期 arXiv 版本 ↗</a></div>
+        </section>
+        <nav class="route-nav" aria-label="Dreamer 学习路线导航">
+          <a class="route-card" href="jepa-route.html"><small>PREVIOUS ROUTE · 上一条路线</small><strong>JEPA 系列总览</strong><span>返回表征预测路线，比较 latent prediction 与 Dreamer 的动作条件想象控制。</span></a>
+          <a class="route-card" href="dreamer4-flow.html"><small>NEXT · 下一站</small><strong>Dreamer 4</strong><span>继续学习 Causal Tokenizer、Shortcut Dynamics 与离线想象强化学习。</span></a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const OFFICIAL = {
+      paper: 'https://www.nature.com/articles/s41586-025-08744-2',
+      project: 'https://danijar.com/project/dreamerv3/',
+      repo: 'https://github.com/danijar/dreamerv3'
+    };
+    const flows = {
+      world: { label: 'Learn World Model', steps: [
+        { name: 'Replay Sequence', node: 'replay' }, { name: 'Observation Encoder', node: 'encoder' }, { name: 'Recurrent State', node: 'recurrent' }, { name: 'Posterior State', node: 'posterior' }, { name: 'Parallel Branches', node: 'heads' }, { name: 'Weighted Loss Merge', node: 'lossMerge' }, { name: 'World Model Update', node: 'worldUpdate' }
+      ]},
+      imagination: { label: 'Learn in Imagination', steps: [
+        { name: 'Posterior Starts', node: 'posteriorStarts' }, { name: 'Actor Policy', node: 'actor' }, { name: 'RSSM Prior Rollout', node: 'priorRollout' }, { name: 'Reward / Continue', node: 'imagOutcomes' }, { name: 'Critic Value', node: 'critic' }, { name: 'Lambda Return', node: 'lambdaReturn' }, { name: 'Actor / Critic Update', node: 'behaviorUpdate' }
+      ]},
+      environment: { label: 'Act in Environment', steps: [
+        { name: 'Current Observation', node: 'currentObservation' }, { name: 'Posterior Model State', node: 'currentPosterior' }, { name: 'Actor Action', node: 'realActor' }, { name: 'Environment Transition', node: 'environmentTransition' }, { name: 'New Experience', node: 'newExperience' }, { name: 'Replay Buffer', node: 'replayBuffer' }, { name: 'Continue Learning', node: 'continueLearning' }
+      ]}
+    };
+    const details = {
+      replay: { flow:'world',step:1,title:'Replay Sequence',meaning:'回放序列',role:'保存真实时序关系，提供世界模型监督',input:'x_t · a_t · r_t · terminal',output:'Training Sequence',beginner:'真实环境产生的观测、动作、奖励与终止信号按时间顺序写入 Replay Buffer。训练时会抽取连续序列。',technical:'Replay 提供 x_1:T、a_1:T、r_1:T 与 terminal flag，并据此构造 continue target c_1:T。',evidence:'Nature 学习算法与当前作者仓库都以 replay sequences 作为训练入口。',link:OFFICIAL.paper },
+      encoder: { flow:'world',step:2,title:'Observation Encoder',meaning:'观测编码器',role:'把高维观测转换为紧凑 embedding',input:'Image or Vector Observation x_t',output:'Observation Embedding',beginner:'Encoder 将图像或传感器向量转换成模型更容易处理的特征。',technical:'当前 observation embedding 与 recurrent state h_t 共同进入 posterior inference。当前仓库默认图像下采样实现与 Nature Methods 存在版本差异。',evidence:'Nature World model learning 定义 Encoder；当前仓库 enc 组件已在固定提交中核验。',link:OFFICIAL.repo },
+      recurrent: { flow:'world',step:3,title:'Recurrent State h_t',meaning:'确定性递归状态',role:'保留过去信息，并注入上一动作的影响',input:'h_(t-1) · z_(t-1) · a_(t-1)',output:'Deterministic State h_t',beginner:'h_t 像持续更新的记忆，记录过去状态和动作如何影响当前时刻。',technical:'RSSM recurrent core 先用旧 deter、旧 stoch 与 action 更新 h_t，再执行 posterior 或 prior stochastic inference。',evidence:'Nature 方程与当前 rssm.py 均支持这一更新顺序。',link:OFFICIAL.repo },
+      posterior: { flow:'world',step:4,title:'Posterior State z_t',meaning:'后验随机状态',role:'融合当前观测，校正内部 world state',input:'h_t + Observation Embedding',output:'q(z_t | h_t, x_t)',beginner:'Posterior 看到了当前观测，因此能够根据真实反馈校正模型对当前世界的判断。',technical:'Discrete stochastic state z_t 与 h_t 组成 s_t。Posterior 用于世界模型训练、真实交互和 imagination start states。',evidence:'Nature Equations 1–4 与固定代码快照共同确认 posterior observation path。',link:OFFICIAL.paper },
+      heads: { flow:'world',step:5,title:'Prediction Heads',meaning:'预测头',role:'从 posterior model state 预测观测与任务信号',input:'s_t = {h_t, z_t}',output:'x_hat_t · r_hat_t · c_hat_t',beginner:'三个预测头分别重建观测、预测奖励和预测轨迹是否继续，帮助 latent 保留任务所需信息。',technical:'Decoder、Reward Head、Continue Head 并行读取 posterior features。Continue target 由 non-terminal signal 构造。',evidence:'Nature Prediction Loss 与当前 agent.py 对应实现已核验。',link:OFFICIAL.repo },
+      klAlignment: { flow:'world',step:5,title:'Prior / Posterior Alignment',meaning:'先验—后验对齐',role:'训练可预测动力学，同时约束观测表示',input:'Prior p(z|h) + Posterior q(z|h,x)',output:'Dynamics KL + Representation KL',beginner:'两类 KL 从相反方向对齐 Prior 和 Posterior，让模型在看见当前时学得清楚，也能在无新观测时预测未来。',technical:'Dynamics KL 使用 stop-gradient posterior；Representation KL 使用 stop-gradient prior。两者应用 1 nat free bits，权重为 1.0 与 0.1。',evidence:'Nature World model learning 与当前 rssm.py 的两类 loss 方向一致。',link:OFFICIAL.paper },
+      lossMerge: { flow:'world',step:6,title:'Weighted Loss Merge',meaning:'加权损失汇合',role:'合并并行训练目标，形成世界模型总损失',input:'Prediction + Dynamics + Representation Losses',output:'Total World Model Loss',beginner:'预测支路和对齐支路分别计算损失，随后按权重汇合，用一个总目标更新世界模型。',technical:'论文总权重为 Prediction 1.0、Dynamics 1.0、Representation 0.1；categorical state 使用 1% unimix。',evidence:'Nature Equations 2–4 给出三类损失和权重。',link:OFFICIAL.paper },
+      worldUpdate: { flow:'world',step:7,title:'World Model Update',meaning:'世界模型更新',role:'用总损失更新 Encoder、RSSM 和预测组件',input:'Total World Model Loss',output:'Updated World Model Parameters',beginner:'优化器根据总损失调整世界模型，使 latent 更能表达观测、奖励和动作后果。',technical:'世界模型、Actor 与 Critic 处于同一训练步骤。指定 stop-gradient 只限制对应路径，不能理解为冻结整个 Encoder 或 RSSM。',evidence:'Nature Learning algorithm 与当前 optimizer 组件注册共同支持该边界。',link:OFFICIAL.repo },
+      posteriorStarts: { flow:'imagination',step:1,title:'Posterior Start States',meaning:'后验起点',role:'给 latent imagination 提供已观测的可靠起点',input:'Posterior States from Replay',output:'Start Model States s_t',beginner:'想象从真实经验对应的内部状态开始，减少一开始就偏离数据分布的风险。',technical:'当前 starts() 从 posterior entries 取最近若干时刻，随后 imagination path 对 features 使用 stop-gradient。',evidence:'Nature Critic learning 与当前 agent.py starts / imag_loss 路径已核验。',link:OFFICIAL.repo },
+      actor: { flow:'imagination',step:2,title:'Actor Policy',meaning:'策略网络',role:'在每个 imagined state 采样动作',input:'Model State s_t',output:'Action Distribution π(a_t|s_t)',beginner:'Actor 根据当前 latent state 选择一个动作，动作将决定世界模型接下来想象哪种未来。',technical:'Actor 使用 REINFORCE-style objective、normalized advantage 与 entropy regularization；当前默认 ac_grads=false。',evidence:'Nature Actor learning 与当前 policy loss 计算一致。',link:OFFICIAL.paper },
+      priorRollout: { flow:'imagination',step:3,title:'RSSM Prior Rollout',meaning:'RSSM 先验推演',role:'在无新观测条件下生成动作条件未来状态',input:'Current State + Imagined Action',output:'Future Prior Model State',beginner:'每执行一个想象动作，RSSM Prior 就预测下一 latent state。整个过程不读取新的真实环境画面。',technical:'当前 imag_length=15 表示 15 次状态转移，轨迹包含起点在内共 16 个 model states。',evidence:'Nature imagination path 与当前 rssm.py imagine() 均只使用 carry 和 action。',link:OFFICIAL.repo },
+      imagOutcomes: { flow:'imagination',step:4,title:'Reward / Continue Prediction',meaning:'奖励与继续预测',role:'给想象轨迹提供任务回报与存活权重',input:'Imagined Model States',output:'Predicted Reward + Continue',beginner:'Reward Head 预测每一步能得到多少奖励，Continue Head 预测轨迹继续的权重。',technical:'当前 contdisc=true 时，continue target 已乘 1 - 1/horizon，后续 imagination loss 使用 disc=1，避免重复折扣。',evidence:'当前 agent.py 的 con target 和 imag_loss 计算已在固定提交中核验。',link:OFFICIAL.repo },
+      critic: { flow:'imagination',step:5,title:'Critic Value',meaning:'价值网络',role:'估计每个 imagined state 的长期回报分布',input:'Imagined Model State s_t',output:'Value Distribution v(R_t|s_t)',beginner:'Critic 估计从当前状态继续行动可能获得的长期回报，为 Actor 提供学习方向。',technical:'当前默认 slowtar=false，Lambda Return 使用当前 Critic value；Slow Value 提供 EMA 正则参照。',evidence:'当前 agent.py actor_critic_loss 与 slow value 路径已核验。',link:OFFICIAL.repo },
+      lambdaReturn: { flow:'imagination',step:6,title:'Lambda Return',meaning:'多步回报目标',role:'组合预测奖励、continuation 与 Critic bootstrap',input:'r_hat · c_hat · Current Critic Values',output:'Lambda Return Targets',beginner:'Lambda Return 把多步想象奖励与 Critic 对后续回报的估计组合起来，兼顾短期证据和长期判断。',technical:'论文 λ=.95、γ=.997。当前代码的有效折扣进入 continue target；Slow Value 不承担默认 Lambda bootstrap。',evidence:'Nature Critic learning 与当前 lambda_return() 的输入边界已交叉核验。',link:OFFICIAL.paper },
+      behaviorUpdate: { flow:'imagination',step:7,title:'Actor / Critic Update',meaning:'策略与价值更新',role:'提高高回报动作概率，并校准价值预测',input:'Normalized Advantage + Return Targets',output:'Updated Actor + Critic',beginner:'Actor 增加高回报动作的概率，Critic 学习更准确地预测回报。',technical:'Actor 目标包含 entropy scale 3e-4；Critic 学习 normalized return distribution，并使用 Slow Value EMA 参照进行正则。',evidence:'Nature Actor / Critic learning 与固定代码快照共同支持。',link:OFFICIAL.repo },
+      currentObservation: { flow:'environment',step:1,title:'Current Observation',meaning:'当前真实观测',role:'提供环境最新视觉或传感反馈',input:'Environment State',output:'Image or Vector x_t',beginner:'环境把当前画面或传感器读数交给 agent，模型据此判断当前状态。',technical:'观测预处理后进入 Encoder，并与 previous action 和 recurrent carry 共同参与 dyn.observe()。',evidence:'当前 agent.py policy() 路径已核验。',link:OFFICIAL.repo },
+      currentPosterior: { flow:'environment',step:2,title:'Posterior Model State',meaning:'当前后验模型状态',role:'用真实观测校正递归记忆',input:'Previous Model State + Previous Action + x_t',output:'s_t = {h_t, z_t}',beginner:'RSSM 先根据上一状态与上一动作更新记忆，再融合当前观测形成 Actor 使用的 model state。',technical:'dyn.observe() 产生 posterior feature；policy 读取 deter 与 flattened stoch。',evidence:'当前 agent.py:101–135 与 rssm.py posterior path 已核验。',link:OFFICIAL.repo },
+      realActor: { flow:'environment',step:3,title:'Actor Action',meaning:'真实策略动作',role:'直接从 policy distribution 采样当前动作',input:'Current Model State s_t',output:'Environment Action a_t',beginner:'Actor 根据当前 model state 直接选择动作并发送给环境。',technical:'真实交互主链不包含 CEM、MPC 或树搜索；动作由 sample(policy) 产生。',evidence:'Nature 明确说明不做 lookahead search；当前 policy() 代码路径一致。',link:OFFICIAL.paper },
+      environmentTransition: { flow:'environment',step:4,title:'Environment Transition',meaning:'真实环境转移',role:'执行动作，使真实状态发生变化',input:'Action a_t',output:'Next Real State',beginner:'环境执行 Actor 给出的动作，真实世界随后发生状态变化。',technical:'这一转移由外部环境完成，World Model 在此处不替代真实 dynamics。',evidence:'该环节属于强化学习标准交互闭环，由论文 Figure 1 明确展示。',link:OFFICIAL.paper },
+      newExperience: { flow:'environment',step:5,title:'New Experience',meaning:'新经验',role:'收集动作执行后的观测、奖励与终止信号',input:'Next Real State',output:'x_(t+1) · r_(t+1) · terminal',beginner:'动作执行后，环境返回新的观测、任务奖励和轨迹是否终止。',technical:'新 feedback tuple 保留 agent 行为导致的数据分布变化，进入 Replay 后影响后续模型与行为更新。',evidence:'Nature Figure 1 的 agent–environment loop 支持这一闭环。',link:OFFICIAL.paper },
+      replayBuffer: { flow:'environment',step:6,title:'Replay Buffer',meaning:'经验存储',role:'保存新轨迹并供训练采样',input:'New Experience Tuple',output:'Expanded Replay Dataset',beginner:'每次真实交互都会扩充经验库，世界模型和行为学习持续获得新材料。',technical:'当前默认训练 batch 为 16 条序列、每条 64 步；该值属于当前仓库默认口径。',evidence:'固定提交 configs.yaml 与 agent training path 已核验。',link:OFFICIAL.repo },
+      continueLearning: { flow:'environment',step:7,title:'Continue Learning',meaning:'持续学习闭环',role:'让新经验继续更新 World Model、Actor 与 Critic',input:'Replay Dataset',output:'Improved Model + Policy + Value',beginner:'新的真实经验进入下一轮训练，更新后的 Actor 再回到环境行动，闭环持续进行。',technical:'World Model、Actor 与 Critic 在同一训练步骤中更新；各自的 stop-gradient 边界控制具体梯度路径。',evidence:'Nature learning algorithm 与当前 optimizer 管理结构一致。',link:OFFICIAL.repo }
+    };
+    const app = document.getElementById('app');
+    const stage = document.getElementById('flowStage');
+    const flowTabs = [...document.querySelectorAll('.flow-tab')];
+    const flowViews = [...document.querySelectorAll('.flow-view')];
+    const mobileFlows = [...document.querySelectorAll('.mobile-flow')];
+    const allNodes = [...document.querySelectorAll('.flow-node')];
+    const allEdges = [...document.querySelectorAll('.flow-edge')];
+    const allMobileCards = [...document.querySelectorAll('[data-mobile-node]')];
+    const termCards = [...document.querySelectorAll('[data-term-node]')];
+    const levelToggles = [...document.querySelectorAll('.view-toggle')];
+    const prevStep = document.getElementById('prevStep'), playPause = document.getElementById('playPause'), nextStep = document.getElementById('nextStep');
+    const stepCounter = document.getElementById('stepCounter'), stepStrip = document.getElementById('stepStrip');
+    const detailFlow = document.getElementById('detailFlow'), detailLabel = document.getElementById('detailLabel'), detailTitle = document.getElementById('detailTitle'), detailMeaning = document.getElementById('detailMeaning'), detailSummary = document.getElementById('detailSummary'), detailInput = document.getElementById('detailInput'), detailOutput = document.getElementById('detailOutput'), detailRole = document.getElementById('detailRole'), detailEvidence = document.getElementById('detailEvidence'), detailLink = document.getElementById('detailLink');
+    let currentFlow = 'world', currentStep = 1, selectedNode = 'replay', isTechnical = false, timer = null;
+    function showDetails(key) {
+      const item = details[key]; if (!item) return; selectedNode = key;
+      detailFlow.textContent = flows[item.flow].label;
+      detailLabel.textContent = `Step ${String(item.step).padStart(2,'0')} · ${isTechnical ? 'Technical view' : 'Beginner view'}`;
+      detailTitle.textContent = item.title; detailMeaning.textContent = item.meaning; detailSummary.textContent = isTechnical ? item.technical : item.beginner;
+      detailInput.textContent = item.input; detailOutput.textContent = item.output; detailRole.textContent = item.role; detailEvidence.textContent = item.evidence; detailLink.href = item.link;
+      termCards.forEach(card => { const active = card.dataset.termFlow === item.flow && card.dataset.termNode === key; card.classList.toggle('is-active',active); card.setAttribute('aria-pressed',String(active)); });
+    }
+    function renderStepStrip() {
+      const steps = flows[currentFlow].steps; stepStrip.style.gridTemplateColumns = `repeat(${steps.length},1fr)`;
+      stepStrip.innerHTML = steps.map((item,index) => `<button class="step-button" type="button" data-go-step="${index + 1}"><span class="step-index">${String(index + 1).padStart(2,'0')}</span><span class="step-name">${item.name}</span></button>`).join('');
+      stepStrip.querySelectorAll('[data-go-step]').forEach(button => button.addEventListener('click',() => { stopPlayback(); setStep(Number(button.dataset.goStep)); }));
+    }
+    function setStep(value) {
+      const total = flows[currentFlow].steps.length; currentStep = Math.min(total,Math.max(1,value));
+      const activeView = flowViews.find(view => view.dataset.flow === currentFlow), activeMobileFlow = mobileFlows.find(flow => flow.dataset.flow === currentFlow);
+      allNodes.forEach(node => { const belongs = node.closest('.flow-view') === activeView, step = Number(node.dataset.step); node.classList.toggle('is-active',belongs && step === currentStep); node.classList.toggle('is-past',belongs && step < currentStep); });
+      allEdges.forEach(edge => { const belongs = edge.closest('.flow-view') === activeView, step = Number(edge.dataset.edgeStep); edge.classList.toggle('is-active',belongs && step === currentStep); edge.classList.toggle('is-past',belongs && step < currentStep); });
+      allMobileCards.forEach(card => { const belongs = card.closest('.mobile-flow') === activeMobileFlow, step = Number(card.dataset.mobileStep); card.classList.toggle('is-active',belongs && step === currentStep); card.classList.toggle('is-past',belongs && step < currentStep); });
+      stepStrip.querySelectorAll('[data-go-step]').forEach(button => { const active = Number(button.dataset.goStep) === currentStep; button.classList.toggle('is-active',active); button.setAttribute('aria-current',active ? 'step' : 'false'); });
+      stepCounter.textContent = `${String(currentStep).padStart(2,'0')} / ${String(total).padStart(2,'0')}`; showDetails(flows[currentFlow].steps[currentStep - 1].node);
+    }
+    function stopPlayback() { if (timer) window.clearInterval(timer); timer = null; playPause.textContent = 'Play · 播放'; playPause.setAttribute('aria-label','播放流程'); }
+    function togglePlayback() { if (timer) { stopPlayback(); return; } if (currentStep >= flows[currentFlow].steps.length) setStep(1); playPause.textContent = 'Pause · 暂停'; playPause.setAttribute('aria-label','暂停流程'); timer = window.setInterval(() => { if (currentStep >= flows[currentFlow].steps.length) { stopPlayback(); return; } setStep(currentStep + 1); },1850); }
+    function setFlow(name) {
+      if (!flows[name]) return; stopPlayback(); currentFlow = name; stage.dataset.currentFlow = name;
+      flowTabs.forEach(tab => { const active = tab.dataset.flow === name; tab.setAttribute('aria-selected',String(active)); tab.tabIndex = active ? 0 : -1; });
+      flowViews.forEach(view => { view.hidden = view.dataset.flow !== name; }); mobileFlows.forEach(flow => { flow.hidden = flow.dataset.flow !== name; }); renderStepStrip(); setStep(1);
+    }
+    function activateNode(node) { const item = details[node.dataset.node]; if (!item) return; stopPlayback(); if (item.flow !== currentFlow) setFlow(item.flow); setStep(item.step); showDetails(node.dataset.node); }
+    allNodes.forEach(node => { node.addEventListener('click',() => activateNode(node)); node.addEventListener('keydown',event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateNode(node); } }); });
+    allMobileCards.forEach(card => card.addEventListener('click',() => { const item = details[card.dataset.mobileNode]; if (!item) return; stopPlayback(); setStep(item.step); showDetails(card.dataset.mobileNode); }));
+    termCards.forEach(card => card.addEventListener('click',() => { const item = details[card.dataset.termNode]; if (!item) return; setFlow(card.dataset.termFlow); setStep(item.step); showDetails(card.dataset.termNode); }));
+    flowTabs.forEach((tab,index) => { tab.addEventListener('click',() => setFlow(tab.dataset.flow)); tab.addEventListener('keydown',event => { if (!['ArrowRight','ArrowLeft'].includes(event.key)) return; event.preventDefault(); const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + flowTabs.length) % flowTabs.length; flowTabs[next].focus(); setFlow(flowTabs[next].dataset.flow); }); });
+    levelToggles.forEach(button => button.addEventListener('click',() => { isTechnical = button.dataset.level === 'technical'; app.classList.toggle('technical-mode',isTechnical); levelToggles.forEach(item => item.setAttribute('aria-pressed',String(item === button))); showDetails(selectedNode); }));
+    prevStep.addEventListener('click',() => { stopPlayback(); setStep(currentStep - 1); }); nextStep.addEventListener('click',() => { stopPlayback(); setStep(currentStep + 1); }); playPause.addEventListener('click',togglePlayback);
+    document.addEventListener('visibilitychange',() => { if (document.hidden) stopPlayback(); });
+    setFlow('world');
+  </script>
+</body>
+</html>

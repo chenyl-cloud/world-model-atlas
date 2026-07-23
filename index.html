@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="World Model Atlas：面向新手的世界模型可视化学习网站，系统梳理 JEPA、Dreamer、Kairos 与 Boundless 四条路线。">
+  <title>World Model Atlas · 世界模型可视化学习地图</title>
+  <link rel="stylesheet" href="index.css">
+  <script src="index.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="World Model Atlas 首页" aria-current="page">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>World Model Atlas</span>
+    </a>
+    <nav class="topnav" aria-label="首页章节">
+      <a href="#foundation">共同基础</a>
+      <a href="#routes">四条路线</a>
+      <a href="#glossary">术语索引</a>
+      <a href="#progress">学习进度</a>
+    </nav>
+    <button class="search-trigger" id="searchTrigger" type="button" aria-label="搜索路线、页面与术语">
+      <span aria-hidden="true">⌕</span>
+      <span>搜索知识地图</span>
+      <kbd>⌘ K</kbd>
+    </button>
+  </header>
+
+  <main id="main-content" class="site-shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">WORLD MODEL ATLAS / LEARNING SYSTEM</p>
+        <h1 id="page-title">看懂世界模型，<br><span>从共同链路走向四条路线。</span></h1>
+        <p class="hero-lead">
+          用同一套术语、流程和证据边界学习 <strong>JEPA</strong>、<strong>Dreamer</strong>、
+          <strong>Kairos</strong> 与 <strong>Boundless</strong>。每个专题页把英文概念、中文含义、
+          输入输出和系统职责放在同一张交互图中。
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#foundation">从六环基础开始</a>
+          <a class="button secondary" href="model-comparison.html">直接比较四条路线 →</a>
+        </div>
+        <dl class="hero-stats" aria-label="网站内容统计">
+          <div><dt>4</dt><dd>研究路线</dd></div>
+          <div><dt>11</dt><dd>专题页面</dd></div>
+          <div><dt>11</dt><dd>核心术语</dd></div>
+          <div><dt>3</dt><dd>证据层级</dd></div>
+        </dl>
+      </div>
+
+      <div class="atlas-visual" aria-label="四条路线围绕世界模型共同链路展开">
+        <div class="visual-grid" aria-hidden="true"></div>
+        <div class="orbit orbit-one" aria-hidden="true"></div>
+        <div class="orbit orbit-two" aria-hidden="true"></div>
+        <div class="atlas-core">
+          <small>INTERNAL SIMULATOR</small>
+          <strong>World<br>Model</strong>
+          <span>观测 · 预测 · 行动</span>
+        </div>
+        <a class="orbit-card route-jepa" href="jepa-route.html"><b>01</b><strong>JEPA</strong><span>预测表征</span></a>
+        <a class="orbit-card route-dreamer" href="dreamer-route.html"><b>02</b><strong>Dreamer</strong><span>想象学习</span></a>
+        <a class="orbit-card route-kairos" href="kairos-route.html"><b>03</b><strong>Kairos</strong><span>世界—动作栈</span></a>
+        <a class="orbit-card route-boundless" href="boundless-flow.html"><b>04</b><strong>Boundless</strong><span>动作条件视频</span></a>
+        <div class="visual-caption"><span class="live-dot" aria-hidden="true"></span>11 个专题页已接入统一导航</div>
+      </div>
+    </section>
+
+    <aside class="evidence-banner" role="note">
+      <strong>READING RULE · 阅读规则</strong>
+      <span>先确认模型版本和输入输出，再判断它是否负责预测、动作选择或闭环控制。页面将论文事实、代码核验和研究推断分别标注。</span>
+      <a href="#status">查看三层状态 ↓</a>
+    </aside>
+
+    <section class="section foundation-section" id="foundation" aria-labelledby="foundation-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">COMMON FOUNDATION · 共同基础</p>
+          <h2 id="foundation-title">六个环节，构成世界模型的通用阅读框架</h2>
+        </div>
+        <p>不同路线会省略、替换或外置某些环节。先掌握每一环的术语和职责，再进入具体模型。</p>
+      </div>
+
+      <ol class="foundation-flow" aria-label="世界模型六环通用流程">
+        <li class="foundation-node tone-cyan">
+          <span class="node-index">01 · INPUT</span>
+          <div class="node-icon" aria-hidden="true">OBS</div>
+          <h3>Observation</h3>
+          <strong>观测</strong>
+          <p>智能体当前接收到的信息，如图像、视频、传感器状态和任务指令。</p>
+          <dl><div><dt>输入</dt><dd>真实环境信号</dd></div><div><dt>输出</dt><dd>可计算的观测数据</dd></div></dl>
+        </li>
+        <li class="flow-arrow" aria-hidden="true"><span>encode</span></li>
+        <li class="foundation-node tone-cyan">
+          <span class="node-index">02 · ENCODE</span>
+          <div class="node-icon" aria-hidden="true">ENC</div>
+          <h3>Encoder</h3>
+          <strong>编码器</strong>
+          <p>把高维观测转换成紧凑特征，保留后续预测与决策需要的信息。</p>
+          <dl><div><dt>输入</dt><dd>图像／视频／状态</dd></div><div><dt>输出</dt><dd>Feature / Embedding</dd></div></dl>
+        </li>
+        <li class="flow-arrow" aria-hidden="true"><span>represent</span></li>
+        <li class="foundation-node tone-violet">
+          <span class="node-index">03 · STATE</span>
+          <div class="node-icon" aria-hidden="true">zₜ</div>
+          <h3>Latent State</h3>
+          <strong>潜在状态</strong>
+          <p>模型内部的世界摘要，可编码物体、空间关系、运动与任务相关状态。</p>
+          <dl><div><dt>输入</dt><dd>编码后的特征</dd></div><div><dt>输出</dt><dd>当前内部状态 zₜ</dd></div></dl>
+        </li>
+        <li class="flow-arrow" aria-hidden="true"><span>predict</span></li>
+        <li class="foundation-node tone-coral">
+          <span class="node-index">04 · DYNAMICS</span>
+          <div class="node-icon" aria-hidden="true">fθ</div>
+          <h3>Dynamics Model</h3>
+          <strong>动力学／预测模型</strong>
+          <p>根据当前状态与可选动作，估计下一状态或目标表征怎样变化。</p>
+          <dl><div><dt>输入</dt><dd>zₜ + 可选动作 aₜ</dd></div><div><dt>输出</dt><dd>预测状态 ẑₜ₊₁</dd></div></dl>
+        </li>
+        <li class="flow-arrow" aria-hidden="true"><span>roll out</span></li>
+        <li class="foundation-node tone-violet">
+          <span class="node-index">05 · IMAGINE</span>
+          <div class="node-icon" aria-hidden="true">→T</div>
+          <h3>Rollout / Imagination</h3>
+          <strong>多步推演／想象</strong>
+          <p>连续应用预测模型，形成一条或多条未来状态轨迹，用于评估动作后果。</p>
+          <dl><div><dt>输入</dt><dd>当前状态 + 候选动作</dd></div><div><dt>输出</dt><dd>未来轨迹 τ</dd></div></dl>
+        </li>
+        <li class="flow-arrow" aria-hidden="true"><span>decide</span></li>
+        <li class="foundation-node tone-amber">
+          <span class="node-index">06 · ACT</span>
+          <div class="node-icon" aria-hidden="true">π</div>
+          <h3>Planning &amp; Control</h3>
+          <strong>规划与控制</strong>
+          <p>比较未来、选择动作并执行；新观测返回系统后形成持续闭环。</p>
+          <dl><div><dt>输入</dt><dd>未来轨迹／价值</dd></div><div><dt>输出</dt><dd>动作或动作序列</dd></div></dl>
+        </li>
+      </ol>
+      <p class="foundation-note"><span>闭环提示</span> 动作执行后，环境产生新的 Observation；系统再次编码、预测与决策。</p>
+    </section>
+
+    <section class="section" id="routes" aria-labelledby="route-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ROUTE COMPASS · 路线罗盘</p>
+          <h2 id="route-title">四条路线关注未来的不同层面</h2>
+        </div>
+        <p>快速定位研究问题，再沿对应路径逐页学习。路线卡中的能力描述均绑定到具体模型或公开检查点。</p>
+      </div>
+
+      <div class="route-compass">
+        <article class="compass-card route-jepa-card">
+          <div class="compass-head"><span>01</span><small>REPRESENTATION PREDICTION</small></div>
+          <h3>JEPA 路线</h3>
+          <p class="route-question">怎样从图像与视频中学习可预测的高层表征？</p>
+          <dl><div><dt>关注对象</dt><dd>Embedding / latent feature</dd></div><div><dt>动作接口</dt><dd>V-JEPA 2-AC 等扩展加入动作条件与 MPC</dd></div><div><dt>适合切入</dt><dd>自监督表征、视频理解、潜空间预测</dd></div></dl>
+          <a href="#path-jepa">查看 4 个页面 ↓</a>
+        </article>
+        <article class="compass-card route-dreamer-card">
+          <div class="compass-head"><span>02</span><small>LATENT IMAGINATION</small></div>
+          <h3>Dreamer 路线</h3>
+          <p class="route-question">怎样在潜在想象中学习策略，减少真实环境试错？</p>
+          <dl><div><dt>关注对象</dt><dd>RSSM state、reward、continue、value</dd></div><div><dt>动作接口</dt><dd>Actor 输出动作，Critic 评估想象轨迹</dd></div><div><dt>适合切入</dt><dd>模型式强化学习、策略学习、控制</dd></div></dl>
+          <a href="#path-dreamer">查看 3 个页面 ↓</a>
+        </article>
+        <article class="compass-card route-kairos-card">
+          <div class="compass-head"><span>03</span><small>WORLD–ACTION STACK</small></div>
+          <h3>Kairos／开悟路线</h3>
+          <p class="route-question">怎样统一世界理解、未来生成与专项动作预测？</p>
+          <dl><div><dt>关注对象</dt><dd>Control-sufficient shared state</dd></div><div><dt>动作接口</dt><dd>专项 WAM 检查点输出动作 chunk</dd></div><div><dt>适合切入</dt><dd>Physical AI、大规模世界—动作模型</dd></div></dl>
+          <a href="#path-kairos">查看 2 个页面 ↓</a>
+        </article>
+        <article class="compass-card route-boundless-card">
+          <div class="compass-head"><span>04</span><small>ACTION-CONDITIONED VIDEO</small></div>
+          <h3>Boundless 路线</h3>
+          <p class="route-question">给定动作后，未来视频和场景状态可能怎样演化？</p>
+          <dl><div><dt>关注对象</dt><dd>Future video latent / RGB video</dd></div><div><dt>动作接口</dt><dd>消费给定动作；动作选择属于外部系统</dd></div><div><dt>适合切入</dt><dd>动作条件视频、未来可视化、长时生成</dd></div></dl>
+          <a href="#path-boundless">查看专题页 ↓</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section path-section" id="progress" aria-labelledby="path-title">
+      <div class="section-heading progress-heading">
+        <div>
+          <p class="eyebrow">LEARNING PATHS · 学习路径</p>
+          <h2 id="path-title">按顺序进入全部 11 个专题页</h2>
+        </div>
+        <div class="progress-summary" aria-live="polite">
+          <div class="progress-ring" id="overallRing" style="--progress:0"><span id="overallPercent">0%</span></div>
+          <div><strong id="overallCount">已学 0 / 11</strong><span>进度仅保存在当前浏览器</span></div>
+          <button id="resetProgress" type="button">清空标记</button>
+        </div>
+      </div>
+
+      <div class="path-grid">
+        <article class="path-column jepa-path" id="path-jepa" data-route-progress="jepa">
+          <div class="path-head"><span>ROUTE 01</span><h3>JEPA</h3><strong data-route-count>0 / 4</strong></div>
+          <div class="mini-progress"><i data-route-bar></i></div>
+          <ol>
+            <li class="page-entry" data-page-id="jepa-route">
+              <a href="jepa-route.html"><small>01A · FAMILY MAP</small><strong>JEPA 路线总览</strong><span>先建立 I-JEPA、V-JEPA 与 V-JEPA 2 的版本关系。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="jepa-route" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="i-jepa">
+              <a href="i-jepa-flow.html"><small>01B · IMAGE</small><strong>I-JEPA 交互流程</strong><span>从可见上下文预测缺失图像区域的表征。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="i-jepa" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="v-jepa">
+              <a href="v-jepa-flow.html"><small>01C · VIDEO</small><strong>V-JEPA 交互流程</strong><span>在时空掩码下学习视频外观与运动表征。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="v-jepa" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="v-jepa2">
+              <a href="v-jepa2-flow.html"><small>01D · ACTION-CONDITIONED</small><strong>V-JEPA 2 交互流程</strong><span>区分视频预训练、动作条件世界模型与 MPC 规划。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="v-jepa2" aria-pressed="false">标记已学</button>
+            </li>
+          </ol>
+        </article>
+
+        <article class="path-column dreamer-path" id="path-dreamer" data-route-progress="dreamer">
+          <div class="path-head"><span>ROUTE 02</span><h3>Dreamer</h3><strong data-route-count>0 / 3</strong></div>
+          <div class="mini-progress"><i data-route-bar></i></div>
+          <ol>
+            <li class="page-entry" data-page-id="dreamer-route">
+              <a href="dreamer-route.html"><small>02A · FAMILY MAP</small><strong>Dreamer 系列总览</strong><span>理解 PlaNet、DreamerV1–V3 与 Dreamer 4 的演进。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="dreamer-route" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="dreamerv3">
+              <a href="dreamerv3-flow.html"><small>02B · ONLINE RL</small><strong>DreamerV3 交互流程</strong><span>从真实经验、RSSM 更新到想象 Actor／Critic 学习。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="dreamerv3" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="dreamer4">
+              <a href="dreamer4-flow.html"><small>02C · VIDEO PRETRAINING</small><strong>Dreamer 4 交互流程</strong><span>从离线视频预训练进入动作条件想象与控制。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="dreamer4" aria-pressed="false">标记已学</button>
+            </li>
+          </ol>
+        </article>
+
+        <article class="path-column kairos-path" id="path-kairos" data-route-progress="kairos">
+          <div class="path-head"><span>ROUTE 03</span><h3>Kairos</h3><strong data-route-count>0 / 2</strong></div>
+          <div class="mini-progress"><i data-route-bar></i></div>
+          <ol>
+            <li class="page-entry" data-page-id="kairos-route">
+              <a href="kairos-route.html"><small>03A · FAMILY MAP</small><strong>Kairos／开悟总览</strong><span>辨认品牌版本、论文版本、模型权重与能力边界。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="kairos-route" aria-pressed="false">标记已学</button>
+            </li>
+            <li class="page-entry" data-page-id="kairos-flow">
+              <a href="kairos-flow.html"><small>03B · TECHNICAL FLOW</small><strong>Kairos v3 技术流程</strong><span>共享状态、时序记忆、未来生成与专项动作预测。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="kairos-flow" aria-pressed="false">标记已学</button>
+            </li>
+          </ol>
+        </article>
+
+        <article class="path-column boundless-path" id="path-boundless" data-route-progress="boundless">
+          <div class="path-head"><span>ROUTE 04</span><h3>Boundless</h3><strong data-route-count>0 / 1</strong></div>
+          <div class="mini-progress"><i data-route-bar></i></div>
+          <ol>
+            <li class="page-entry" data-page-id="boundless">
+              <a href="boundless-flow.html"><small>04A · VIDEO WORLD MODEL</small><strong>Boundless 交互流程</strong><span>十四维动作注入、视频 DiT 去噪与分块长时推演。</span></a>
+              <button class="progress-toggle" type="button" data-progress-toggle="boundless" aria-pressed="false">标记已学</button>
+            </li>
+          </ol>
+        </article>
+      </div>
+
+      <article class="comparison-entry page-entry" data-page-id="comparison">
+        <div><small>FINAL SYNTHESIS · 综合比较</small><h3>四条世界模型路线统一比较</h3><p>固定同一个机器人任务，横向比较表征、预测、动作、决策、长时机制和证据边界。</p></div>
+        <div class="comparison-actions"><a class="button primary" href="model-comparison.html">进入比较实验台 →</a><button class="progress-toggle" type="button" data-progress-toggle="comparison" aria-pressed="false">标记已学</button></div>
+      </article>
+    </section>
+
+    <section class="section glossary-section" id="glossary" aria-labelledby="glossary-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">GLOSSARY · 术语索引</p><h2 id="glossary-title">先掌握这 11 个词，再读模型结构</h2></div>
+        <p>术语卡给出研究语境中的最小定义。按 <kbd>⌘ K</kbd> 或 <kbd>Ctrl K</kbd> 可搜索术语和专题页。</p>
+      </div>
+      <div class="glossary-grid">
+        <article id="term-world-model"><span>01</span><h3>World Model</h3><strong>世界模型</strong><p>学习环境状态及其随时间、动作变化规律的内部模拟器。</p></article>
+        <article id="term-observation"><span>02</span><h3>Observation</h3><strong>观测</strong><p>智能体当前可获得的图像、视频、状态、传感器或语言信息。</p></article>
+        <article id="term-encoder"><span>03</span><h3>Encoder</h3><strong>编码器</strong><p>把高维观测转换为模型可计算的特征或潜在状态。</p></article>
+        <article id="term-latent"><span>04</span><h3>Latent State</h3><strong>潜在状态</strong><p>模型内部压缩后的世界状态表示，通常无法逐维直接解释。</p></article>
+        <article id="term-dynamics"><span>05</span><h3>Dynamics Model</h3><strong>动力学模型</strong><p>预测当前状态在时间和可选动作影响下怎样演化。</p></article>
+        <article id="term-rollout"><span>06</span><h3>Rollout</h3><strong>多步推演</strong><p>递归预测多个未来步骤，形成状态或视频轨迹。</p></article>
+        <article id="term-action-conditioning"><span>07</span><h3>Action Conditioning</h3><strong>动作条件</strong><p>把候选或给定动作送入预测模型，使未来结果随动作改变。</p></article>
+        <article id="term-policy"><span>08</span><h3>Policy</h3><strong>策略</strong><p>依据当前状态生成动作或动作概率分布的决策函数。</p></article>
+        <article id="term-planner"><span>09</span><h3>Planner / MPC</h3><strong>规划器／模型预测控制</strong><p>评估候选未来并反复选择近期动作，执行后重新规划。</p></article>
+        <article id="term-closed-loop"><span>10</span><h3>Closed-loop Control</h3><strong>闭环控制</strong><p>执行动作后读取新观测，持续修正预测和控制。</p></article>
+        <article id="term-probe"><span>11</span><h3>Probe / Prober</h3><strong>探针</strong><p>冻结主模型后训练的小型预测器，用于检验 latent 是否包含指定信息。</p></article>
+      </div>
+    </section>
+
+    <section class="section status-section" id="status" aria-labelledby="status-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">THREE-LAYER STATUS · 三层状态</p><h2 id="status-title">研究结论、页面完成度与个人进度分别记录</h2></div>
+        <p>三层状态解决三个问题：依据是否充分、页面是否可用、你是否完成学习。</p>
+      </div>
+      <div class="status-grid">
+        <article class="status-card evidence-state">
+          <span class="status-number">L1</span><div><small>RESEARCH EVIDENCE</small><h3>研究证据层</h3></div>
+          <p>标注论文事实、作者声明、代码核验、项目推断与待核验项。每项能力均绑定模型版本和公开来源。</p>
+          <ul><li><i class="dot verified"></i>论文／代码直接支持</li><li><i class="dot inferred"></i>依据公开材料的项目推断</li><li><i class="dot pending"></i>尚未完成复现或验证</li></ul>
+        </article>
+        <article class="status-card page-state">
+          <span class="status-number">L2</span><div><small>PAGE READINESS</small><h3>页面状态层</h3></div>
+          <p>当前 11 个专题页已进入统一导航。交互页提供分步流程、术语解释、输入输出与证据边界。</p>
+          <div class="status-metric"><strong>11 / 11</strong><span>专题入口可访问</span></div>
+        </article>
+        <article class="status-card learning-state">
+          <span class="status-number">L3</span><div><small>LEARNING PROGRESS</small><h3>个人学习层</h3></div>
+          <p>点击“标记已学”手动记录。数据使用 localStorage 保存在当前浏览器，不上传账号或服务器。</p>
+          <div class="status-metric"><strong id="statusProgress">0 / 11</strong><span>当前浏览器已学页面</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="closing-section" aria-labelledby="closing-title">
+      <div><p class="eyebrow">START WITH A QUESTION</p><h2 id="closing-title">先问模型预测什么，再问它如何影响动作。</h2><p>沿六环基础确认系统职责；进入专题页核对版本；最后回到统一比较页建立完整研究坐标。</p></div>
+      <div class="closing-actions"><a class="button primary" href="jepa-route.html">从 JEPA 开始 →</a><a class="button secondary" href="model-comparison.html">打开四路线比较</a></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>World Model Atlas · Evidence-aligned visual learning</span>
+    <a href="#page-title">返回顶部 ↑</a>
+  </footer>
+
+  <dialog class="search-dialog" id="searchDialog" aria-labelledby="search-title">
+    <div class="search-panel">
+      <div class="search-head">
+        <div><small>ATLAS SEARCH</small><h2 id="search-title">搜索路线、页面与术语</h2></div>
+        <button id="searchClose" type="button" aria-label="关闭搜索">Esc</button>
+      </div>
+      <label class="search-box" for="searchInput"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" autocomplete="off" placeholder="例如：latent、闭环、DreamerV3"><kbd>↵</kbd></label>
+      <p class="search-hint">输入中文或英文；↑ ↓ 选择，Enter 打开，Esc 关闭。</p>
+      <div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>
+    </div>
+  </dialog>
+</body>
+</html>
