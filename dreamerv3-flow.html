@@ -272,13 +272,18 @@
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
-      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a>
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30"><span>World Model Atlas</span></a>
       <div class="top-meta"><span>Model-based RL</span><span>DreamerV3 · 2025</span><span>论文 + 固定代码快照</span></div>
-    </header>
+    <a class="atlas-jump" href="#review">复习与进度 ↓</a>
+  </header>
     <main>
       <section class="hero" aria-labelledby="page-title">
         <div>
@@ -455,10 +460,10 @@
         </section>
 
         <section class="learning-section" aria-labelledby="parameter-title">
-          <div class="section-heading"><div><p class="section-kicker">Version-aware parameters</p><h2 id="parameter-title">论文参数与当前代码默认值分开阅读</h2></div><p>Nature 发表版定义论文结果口径；当前作者仓库反映 2026-05-25 固定提交的实现状态。两组数字各自保留来源。</p></div>
+          <div class="section-heading"><div><p class="section-kicker">Version-aware parameters</p><h2 id="parameter-title">论文参数与当前代码默认值分开阅读</h2></div><p>Nature 发表版定义论文结果口径；代码参数取自作者仓库 2026-05-25 的固定提交。两组数字各自保留来源。</p></div>
           <div class="parameter-grid">
             <article class="parameter-card paper"><span class="card-label">NATURE · 2025</span><h3>论文代表设置</h3><div class="parameter-list"><span class="param">Default ≈ 200M</span><span class="param">Pred / Dyn / Rep = 1 / 1 / .1</span><span class="param">Free Bits = 1 nat</span><span class="param">Unimix = 1%</span><span class="param">γ = .997</span><span class="param">λ = .95</span><span class="param">16 imagined states</span><span class="param">Entropy = 3e-4</span><span class="param">LaProp β2 = .99</span><span class="param">1 × A100 / agent</span></div></article>
-            <article class="parameter-card code"><span class="card-label">AUTHOR REIMPLEMENTATION · e3f0224</span><h3>当前仓库默认</h3><div class="parameter-list"><span class="param">Batch = 16 × 64</span><span class="param">deter = 8192</span><span class="param">stoch = 32 × 64</span><span class="param">imag_length = 15</span><span class="param">15 transitions = 16 states</span><span class="param">bfloat16</span><span class="param">CUDA</span><span class="param">LaProp β2 = .999</span><span class="param">slowtar = false</span><span class="param">ac_grads = false</span></div><div class="drift-note">当前 continuation target 已吸收约 0.997 的有效折扣，imagination loss 不会再次乘同一系数。当前 Encoder / Decoder 的缩放实现也与 Nature Methods 描述存在版本差异。</div></article>
+            <article class="parameter-card code"><span class="card-label">AUTHOR REIMPLEMENTATION · e3f0224</span><h3>代码快照默认值</h3><div class="parameter-list"><span class="param">Batch = 16 × 64</span><span class="param">deter = 8192</span><span class="param">stoch = 32 × 64</span><span class="param">imag_length = 15</span><span class="param">15 transitions = 16 states</span><span class="param">bfloat16</span><span class="param">CUDA</span><span class="param">LaProp β2 = .999</span><span class="param">slowtar = false</span><span class="param">ac_grads = false</span></div><div class="drift-note">当前 continuation target 已吸收约 0.997 的有效折扣，imagination loss 不会再次乘同一系数。当前 Encoder / Decoder 的缩放实现也与 Nature Methods 描述存在版本差异。</div></article>
           </div>
         </section>
 
@@ -476,6 +481,7 @@
           <a class="route-card" href="dreamer4-flow.html"><small>NEXT · 下一站</small><strong>Dreamer 4</strong><span>继续学习 Causal Tokenizer、Shortcut Dynamics 与离线想象强化学习。</span></a>
         </nav>
       </div>
+      <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="dreamerv3"></aside>
     </main>
   </div>
 
@@ -483,7 +489,7 @@
     const OFFICIAL = {
       paper: 'https://www.nature.com/articles/s41586-025-08744-2',
       project: 'https://danijar.com/project/dreamerv3/',
-      repo: 'https://github.com/danijar/dreamerv3'
+      repo: 'https://github.com/danijar/dreamerv3/tree/e3f02248693a79dc8b0ebd62c93683888ddaccfe'
     };
     const flows = {
       world: { label: 'Learn World Model', steps: [

@@ -201,11 +201,16 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body data-level="beginner">
   <header class="topbar">
-    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span>World Model Atlas</a>
+    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30">World Model Atlas</a>
     <div class="top-meta"><span>路线总览</span><span>JEPA · 2022–2025</span><span>一手来源已核验</span></div>
+  <a class="atlas-jump" href="#review">复习与进度 ↓</a>
   </header>
 
   <main class="shell">
@@ -376,6 +381,7 @@
         <a class="route-card" href="model-comparison.html"><small>COMPARE · FOUR ROUTES</small><h3>四路线统一比较</h3><p>固定同一机器人任务，对照 JEPA、Dreamer、Kairos 与 Boundless 的表征、预测、动作接口和系统边界。</p></a>
       </div>
     </section>
+    <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="jepa-route"></aside>
   </main>
   <footer>World Model Atlas · JEPA Route · Evidence-aligned teaching visualization</footer>
 

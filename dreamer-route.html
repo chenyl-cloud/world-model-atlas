@@ -41,13 +41,18 @@
     @media(max-width:430px){.term-rail,.family-strip{grid-template-columns:1fr}.family-item.shift{border-left:0;border-top:1px dashed rgba(255,200,92,.5)}.mobile-parallel{grid-template-columns:1fr}.io-grid{grid-template-columns:1fr}.toolbar-group:first-child{grid-template-columns:repeat(3,1fr)}.toolbar-group:first-child .step-counter{grid-column:1/-1;justify-self:start;text-align:left}h1{font-size:38px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
-      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a>
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30"><span>World Model Atlas</span></a>
       <div class="top-meta" aria-label="路线证据状态"><span class="status-chip">DREAMER · 2020–2025</span><span class="status-chip">V1–V3 · PEER REVIEWED</span><span class="status-chip warn">DREAMER 4 · PREPRINT</span></div>
-    </header>
+    <a class="atlas-jump" href="#review">复习与进度 ↓</a>
+  </header>
     <main>
       <section class="hero" aria-labelledby="page-title">
         <div>
@@ -124,7 +129,7 @@
                 <tr><td>Dreamer / V1</td><td>Continuous Gaussian RSSM</td><td>在线环境经验</td><td>可微 latent imagination + Action / Value Model</td><td>20 个视觉连续控制任务</td><td><span class="evidence-pill">ICLR 2020 · CODE</span></td></tr>
                 <tr><td>DreamerV2</td><td>Discrete categorical RSSM</td><td>在线环境经验</td><td>imagined Actor–Critic；Atari 主要使用 REINFORCE</td><td>55 个 Atari 游戏的聚合 human-level 口径</td><td><span class="evidence-pill">ICLR 2021 · CODE</span></td></tr>
                 <tr><td>DreamerV3</td><td>Robust discrete RSSM</td><td>在线环境经验</td><td>Posterior 起点 + Prior rollout + Actor / Critic</td><td>8 个领域、150+ 任务</td><td><span class="evidence-pill">NATURE 2025 · REIMPLEMENTATION</span></td></tr>
-                <tr><td>Dreamer 4</td><td>Causal Tokenizer + Shortcut Transformer</td><td>固定离线人类 gameplay 数据</td><td>冻结 Transformer 的 offline imagination RL</td><td>Offline Diamond 0.7%；21 FPS world model</td><td><span class="evidence-pill warn">ARXIV V1 · NO OFFICIAL CODE</span></td></tr>
+                <tr><td>Dreamer 4</td><td>Causal Tokenizer + Shortcut Transformer</td><td>固定离线人类 gameplay 数据</td><td>冻结 Transformer 的 offline imagination RL</td><td>Offline Diamond 0.7%；21 FPS world model</td><td><span class="evidence-pill warn">ARXIV V1 · PAPER ONLY</span></td></tr>
               </tbody>
             </table>
           </div>
@@ -146,7 +151,7 @@
             <article class="card"><span class="card-label">DREAMER / V1 · ICLR 2020</span><h3>Dream to Control</h3><p>连续 RSSM 与 latent imagination 的系列起点。Google Research 仓库现为只读归档。</p><div class="source-links"><a href="https://arxiv.org/abs/1912.01603" target="_blank" rel="noreferrer">论文 ↗</a><a href="https://danijar.com/project/dreamer/" target="_blank" rel="noreferrer">项目页 ↗</a><a href="https://github.com/google-research/dreamer" target="_blank" rel="noreferrer">归档仓库 ↗</a></div></article>
             <article class="card"><span class="card-label">DREAMERV2 · ICLR 2021</span><h3>Mastering Atari with Discrete World Models</h3><p>离散 RSSM、KL balancing 与 Atari 扩展。</p><div class="source-links"><a href="https://arxiv.org/abs/2010.02193" target="_blank" rel="noreferrer">论文 ↗</a><a href="https://danijar.com/project/dreamerv2/" target="_blank" rel="noreferrer">项目页 ↗</a><a href="https://github.com/danijar/dreamerv2" target="_blank" rel="noreferrer">作者仓库 ↗</a></div></article>
             <article class="card"><span class="card-label">DREAMERV3 · NATURE 2025</span><h3>Mastering Diverse Control Tasks</h3><p>Nature 论文提供结果口径；作者仓库属于 reimplementation，当前配置已继续演进。</p><div class="source-links"><a href="https://www.nature.com/articles/s41586-025-08744-2" target="_blank" rel="noreferrer">Nature ↗</a><a href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noreferrer">项目页 ↗</a><a href="https://github.com/danijar/dreamerv3" target="_blank" rel="noreferrer">作者仓库 ↗</a></div></article>
-            <article class="card warning"><span class="card-label">DREAMER 4 · ARXIV V1</span><h3>Training Agents Inside of Scalable World Models</h3><p>当前一手证据为预印本与作者演示；作者尚未发布官方代码或权重。</p><div class="source-links"><a href="https://arxiv.org/abs/2509.24527" target="_blank" rel="noreferrer">论文 ↗</a><a href="https://danijar.com/project/dreamer4/" target="_blank" rel="noreferrer">作者项目页 ↗</a></div></article>
+            <article class="card warning"><span class="card-label">DREAMER 4 · ARXIV V1</span><h3>Training Agents Inside of Scalable World Models</h3><p>本页依据预印本与作者演示，未核验官方代码或权重。</p><div class="source-links"><a href="https://arxiv.org/abs/2509.24527v1" target="_blank" rel="noreferrer">论文 ↗</a><a href="https://danijar.com/project/dreamer4/" target="_blank" rel="noreferrer">作者项目页 ↗</a></div></article>
           </div>
         </section>
 
@@ -158,6 +163,7 @@
           <a class="route-card" href="model-comparison.html"><small>COMPARE · 四路线</small><strong>统一比较</strong><span>在同一任务下比较表征、预测、动作接口、决策方式和公开证据。</span></a>
         </nav>
       </div>
+      <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="dreamer-route"></aside>
     </main>
   </div>
 
@@ -166,7 +172,7 @@
       v1:"https://arxiv.org/abs/1912.01603",
       v2:"https://arxiv.org/abs/2010.02193",
       v3:"https://www.nature.com/articles/s41586-025-08744-2",
-      d4:"https://arxiv.org/abs/2509.24527"
+      d4:"https://arxiv.org/abs/2509.24527v1"
     };
     const TONES={cyan:"#58d6ff",violet:"#9b7bff",mint:"#46e6a8",amber:"#ffc85c",coral:"#ff7a8a"};
     const node=(key,title,meaning,role,input,output,beginner,technical,evidence,tone,source,flags)=>({key,title,meaning,role,input,output,beginner,technical,evidence,tone:tone||"cyan",source:source||SOURCE.v3,flags:flags||""});
@@ -184,7 +190,7 @@
         {name:"Dreamer / V1",nodes:[node("dreamerV1","Dreamer / V1 · 2020","连续 RSSM 与潜在想象","建立系列主线","Pixels + Continuous Actions","Continuous Latent World Model","V1 证明智能体可以从像素学习内部世界，并在 latent 中训练控制策略。","连续高斯 stochastic state；20 个视觉连续控制任务；ICLR 2020。","论文与 Google Research 归档实现提供一手证据。","violet",SOURCE.v1)]},
         {name:"DreamerV2",nodes:[node("dreamerV2","DreamerV2 · 2021","离散 RSSM 与 Atari","扩展复杂视觉控制","Atari Frames + Discrete Actions","Categorical Latent World Model","V2 把随机 latent 改为离散分类表示，并把 Dreamer 扩展到 Atari。","32 categorical variables × 32 classes；straight-through gradient 与 KL balancing；55 个游戏。","论文按聚合口径报告 human-level performance。","violet",SOURCE.v2)]},
         {name:"DreamerV3",nodes:[node("dreamerV3","DreamerV3 · 2025","稳健离散 RSSM","用固定配置覆盖多领域","Images / Vectors + Discrete / Continuous Actions","Cross-Domain World Model Agent","V3 保留 RSSM 想象控制主线，并加入稳定化配方，让同一配置覆盖多类任务。","symlog、two-hot、unimix、free bits、return normalization 等；8 个领域、150+ 任务。","Nature 2025；作者仓库标为 reimplementation。","mint",SOURCE.v3)]},
-        {name:"Dreamer 4",nodes:[node("dreamer4","Dreamer 4 · 2025","离线视频世界模型","建立可扩展独立分支","Offline Videos + Actions + Tasks","Interactive Video World Model + Offline Agent","Dreamer 4 从大规模离线视频学习可交互未来，并在冻结世界模型中训练策略。","Causal Tokenizer + Shortcut-Forcing Transformer；约 2B 参数；当前为 arXiv v1。","作者未发布官方代码或权重，本项目未复现。","amber",SOURCE.d4,"warning")]}
+        {name:"Dreamer 4",nodes:[node("dreamer4","Dreamer 4 · 2025","离线视频世界模型","建立可扩展独立分支","Offline Videos + Actions + Tasks","Interactive Video World Model + Offline Agent","Dreamer 4 从大规模离线视频学习可交互未来，并在冻结世界模型中训练策略。","Causal Tokenizer + Shortcut-Forcing Transformer；约 2B 参数；本页依据 arXiv v1。","本页未核验官方代码或权重，未复现实验。","amber",SOURCE.d4,"warning")]}
       ]},
       boundary:{label:"Architecture Boundary",color:"amber",steps:[
         {name:"Data Source",group:"01 · DATA SOURCE · 经验来源",nodes:[
@@ -209,7 +215,7 @@
         ]},
         {name:"Evidence Status",group:"06 · EVIDENCE STATUS · 证据状态",nodes:[
           node("v3Evidence","Nature + Author Reimplementation","同行评审与作者重实现","提供成熟证据基线","Nature Paper + Fixed Code Snapshot","Audited Method Boundary","DreamerV3 有同行评审论文和公开作者仓库，可进行方法与代码结构交叉核验。","作者 README 称仓库为 reimplementation；当前默认配置与 Nature 参数分开读取。","本站已完成固定提交结构审计，未复跑完整 benchmark。","mint",SOURCE.v3),
-          node("d4Evidence","Preprint · No Official Code","预印本且无官方代码","限制复现声明","arXiv v1 + Author Demos","Paper-Level Evidence Only","Dreamer 4 当前可核验论文方法与作者演示，仍缺少官方训练代码、权重和完整复现条件。","机器人证据仅覆盖动作条件反事实视频生成；14/16 是人类模型内交互任务。","页面固定显示 PREPRINT · NO OFFICIAL CODE · NOT REPRODUCED。","amber",SOURCE.d4,"warning")
+          node("d4Evidence","Preprint · No Official Code","预印本且无官方代码","限制复现声明","arXiv v1 + Author Demos","Paper-Level Evidence Only","Dreamer 4 当前可核验论文方法与作者演示，仍缺少官方训练代码、权重和完整复现条件。","机器人证据仅覆盖动作条件反事实视频生成；14/16 是人类模型内交互任务。","页面固定显示 PREPRINT · PAPER ONLY · NOT REPRODUCED。","amber",SOURCE.d4,"warning")
         ]}
       ]}
     };

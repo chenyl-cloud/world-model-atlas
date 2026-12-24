@@ -729,7 +729,9 @@ td:first-child { position: sticky; left: 0; z-index: 2; color: var(--text); back
 
 @media (max-width: 430px) {
   .term-rail { grid-template-columns: 1fr; }
-  .toolbar-group:first-child { grid-template-columns: repeat(3, 1fr); }
+  .toolbar-group:first-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .toolbar-group .tool-button { padding-inline: 4px; min-width: 0; }
+  .compact-toolbar { flex-wrap: wrap; }
   .step-counter { grid-column: 1 / -1; text-align: left; }
   .status-chip { min-height: 28px; padding: 4px 8px; font-size: 9px; }
 }

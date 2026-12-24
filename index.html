@@ -6,14 +6,17 @@
   <meta name="description" content="World Model Atlas：面向新手的世界模型可视化学习网站，系统梳理 JEPA、Dreamer、Kairos 与 Boundless 四条路线。">
   <title>World Model Atlas · 世界模型可视化学习地图</title>
   <link rel="stylesheet" href="index.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
   <script src="index.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
 
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="World Model Atlas 首页" aria-current="page">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <img src="atlas.svg" alt="" class="brand-mark" width="35" height="35">
       <span>World Model Atlas</span>
     </a>
     <nav class="topnav" aria-label="首页章节">
@@ -23,64 +26,160 @@
       <a href="#progress">学习进度</a>
     </nav>
     <button class="search-trigger" id="searchTrigger" type="button" aria-label="搜索路线、页面与术语">
-      <span aria-hidden="true">⌕</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <span>搜索知识地图</span>
-      <kbd>⌘ K</kbd>
+      <kbd>Ctrl K</kbd>
     </button>
   </header>
 
   <main id="main-content" class="site-shell">
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
-        <p class="eyebrow">WORLD MODEL ATLAS / LEARNING SYSTEM</p>
-        <h1 id="page-title">看懂世界模型，<br><span>从共同链路走向四条路线。</span></h1>
+        <p class="eyebrow">交互学习地图 · WORLD MODEL ATLAS</p>
+        <h1 id="page-title">看懂世界模型<br><span>从预测到决策</span></h1>
         <p class="hero-lead">
-          用同一套术语、流程和证据边界学习 <strong>JEPA</strong>、<strong>Dreamer</strong>、
-          <strong>Kairos</strong> 与 <strong>Boundless</strong>。每个专题页把英文概念、中文含义、
-          输入输出和系统职责放在同一张交互图中。
+          机械臂要把杯子移到托盘。模型预测什么？谁来决定夹爪下一步怎么走？跟着同一个任务，比较四条研究路线。
         </p>
         <div class="hero-actions">
-          <a class="button primary" href="#foundation">从六环基础开始</a>
-          <a class="button secondary" href="model-comparison.html">直接比较四条路线 →</a>
+          <a class="button primary" href="#foundation">从共同基础开始 ↓</a>
+          <a class="button secondary" href="model-comparison.html">比较四条路线 →</a>
         </div>
+        <a id="resumeLearning" href="#progress" hidden></a>
         <dl class="hero-stats" aria-label="网站内容统计">
           <div><dt>4</dt><dd>研究路线</dd></div>
           <div><dt>11</dt><dd>专题页面</dd></div>
           <div><dt>11</dt><dd>核心术语</dd></div>
-          <div><dt>3</dt><dd>证据层级</dd></div>
         </dl>
       </div>
 
-      <div class="atlas-visual" aria-label="四条路线围绕世界模型共同链路展开">
-        <div class="visual-grid" aria-hidden="true"></div>
-        <div class="orbit orbit-one" aria-hidden="true"></div>
-        <div class="orbit orbit-two" aria-hidden="true"></div>
-        <div class="atlas-core">
-          <small>INTERNAL SIMULATOR</small>
-          <strong>World<br>Model</strong>
-          <span>观测 · 预测 · 行动</span>
+      <div class="atlas-visual">
+        <div class="scene-heading">
+          <span>移杯任务 <small>· 交互示意</small></span>
+          <label><input type="checkbox" id="showPrediction" checked><span>显示预测轨迹</span></label>
         </div>
-        <a class="orbit-card route-jepa" href="jepa-route.html"><b>01</b><strong>JEPA</strong><span>预测表征</span></a>
-        <a class="orbit-card route-dreamer" href="dreamer-route.html"><b>02</b><strong>Dreamer</strong><span>想象学习</span></a>
-        <a class="orbit-card route-kairos" href="kairos-route.html"><b>03</b><strong>Kairos</strong><span>世界—动作栈</span></a>
-        <a class="orbit-card route-boundless" href="boundless-flow.html"><b>04</b><strong>Boundless</strong><span>动作条件视频</span></a>
-        <div class="visual-caption"><span class="live-dot" aria-hidden="true"></span>11 个专题页已接入统一导航</div>
+        <svg class="scene" viewBox="0 0 640 330" role="img" aria-labelledby="scene-title scene-desc">
+          <title id="scene-title">机械臂把桌上的杯子移到托盘</title>
+          <desc id="scene-desc">白色夹爪悬在杯子上方。打开预测轨迹，可见一条指向右侧托盘的虚线和杯子可能到达的位置。</desc>
+          <defs>
+            <pattern id="table-grid" width="72" height="32" patternUnits="userSpaceOnUse">
+              <path d="M0 16 36 0 72 16 36 32Z" fill="none" stroke="#5687b3" stroke-opacity=".3" stroke-width=".9"/>
+            </pattern>
+            <linearGradient id="table" x2=".1" y2="1">
+              <stop stop-color="#172f4b"/><stop offset="1" stop-color="#0e2139"/>
+            </linearGradient>
+            <linearGradient id="shell" x2=".25" y2="1">
+              <stop stop-color="#fff"/><stop offset=".46" stop-color="#c0e5ff"/><stop offset="1" stop-color="#679bcb"/>
+            </linearGradient>
+            <linearGradient id="joint" x2=".7" y2="1">
+              <stop stop-color="#638cba"/><stop offset=".4" stop-color="#24456b"/><stop offset="1" stop-color="#132139"/>
+            </linearGradient>
+            <linearGradient id="base">
+              <stop stop-color="#406c93"/><stop offset=".3" stop-color="#c0eaff"/><stop offset=".66" stop-color="#6b9ac2"/><stop offset="1" stop-color="#24486c"/>
+            </linearGradient>
+            <linearGradient id="ceramic">
+              <stop stop-color="#f6aa47"/><stop offset=".32" stop-color="#ffe396"/><stop offset="1" stop-color="#fa983e"/>
+            </linearGradient>
+            <linearGradient id="arc">
+              <stop stop-color="#ffc474"/><stop offset=".45" stop-color="#fff4c4"/><stop offset="1" stop-color="#65ffd0"/>
+            </linearGradient>
+            <radialGradient id="pool"><stop stop-color="#1fd9b1" stop-opacity=".28"/><stop offset="1" stop-color="#18d0ac" stop-opacity="0"/></radialGradient>
+            <g id="axle">
+              <circle r="24" fill="#173452" stroke="#a9daf6" stroke-width="1.5"/>
+              <circle r="18" fill="url(#joint)" stroke="#527da4"/>
+              <circle r="11" fill="#10283f" stroke="#7ceaff" stroke-width="3"/>
+              <path d="M0-6V6M-6 0H6" stroke="#629ec1"/>
+            </g>
+            <path id="surface" d="M19 193 293 76 620 204 344 324Z"/>
+          </defs>
+          <!-- Table and target tray. -->
+          <g stroke-linejoin="round">
+            <use href="#surface" y="6" fill="#081521" stroke="#32506b"/>
+            <use href="#surface" fill="url(#table)" stroke="#436488"/>
+            <use href="#surface" fill="url(#table-grid)"/>
+            <path d="M19 193 344 324 620 204" stroke="#5984a3" fill="none"/>
+            <ellipse cx="491" cy="211" rx="125" ry="58" fill="url(#pool)"/>
+            <path d="M395 204v9l90 40 98-42v-9Z" fill="#124f50" stroke="#3db69e"/>
+            <path d="M395 204 492 163 583 202 485 244Z" fill="#173f4a" stroke="#74f7d2" stroke-width="2"/>
+            <path d="M408 204 492 169 570 202 485 238Z" fill="#145455" stroke="#48b99f"/>
+            <path d="M408 204 492 169 570 202" stroke="#082a34" stroke-width="4" fill="none"/>
+            <ellipse cx="490" cy="204" rx="34" ry="13" fill="none" stroke="#58e5be" stroke-dasharray="4 4"/>
+          </g>
+          <!-- Jointed arm. -->
+          <ellipse cx="179" cy="212" rx="91" ry="24" fill="#020a19" opacity=".55"/>
+          <g stroke-linejoin="round">
+            <path d="M75 187v14a58 20 0 0 0 116 0v-14" fill="url(#joint)" stroke="#558bb8"/>
+            <ellipse cx="133" cy="187" rx="58" ry="20" fill="#426e94" stroke="#93c1e5"/>
+            <path d="M86 185 93 160H173L180 185a47 15 0 0 1-94 0Z" fill="url(#base)"/>
+            <path d="M91 182a42 13 0 0 0 84 0" stroke="#76edff" stroke-width="3" fill="none"/>
+            <ellipse cx="133" cy="160" rx="40" ry="14" fill="#305270" stroke="#9accf4"/>
+            <path d="M109 156 116 126Q128 103 150 117L164 149 159 164Q135 176 109 156Z" fill="url(#joint)" stroke="#80a6c3"/>
+            <path d="M112 129 165 43Q184 19 212 40L218 66 158 155Q128 176 112 129Z" fill="#3c6489" stroke="#9ccfea"/>
+            <path d="M123 133 178 48 211 66 158 151Z" fill="url(#shell)"/>
+            <path d="M151 120 181 73" stroke="#45759a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M156 112 176 81" stroke="#60d9f1" stroke-width="2" stroke-linecap="round"/>
+            <use href="#axle" transform="translate(138 143) scale(1.05)"/>
+            <path d="M187 77Q164 64 176 43T209 31L311 75 327 89 316 119 293 118Z" fill="#4e749c" stroke="#a6dcfe"/>
+            <path d="M188 71 208 31 313 77 299 111Z" fill="url(#shell)"/>
+            <path d="M215 39 298 75" stroke="#fff" stroke-opacity=".86" stroke-width="3"/>
+            <path d="M226 62 258 76" stroke="#2b4c79" stroke-width="5" stroke-linecap="round"/>
+            <path d="M231 62 254 72" stroke="#7bffff" stroke-width="2"/>
+            <use href="#axle" transform="translate(196 54) scale(1.09)"/>
+            <path d="M290 98V134Q312 148 334 134V96Z" fill="url(#base)" stroke="#84bbdf"/>
+            <ellipse cx="312" cy="133" rx="22" ry="7" fill="#1b3857"/>
+            <use href="#axle" transform="translate(312 95) scale(.91)"/>
+            <path d="M294 124Q312 135 330 124" stroke="#96fdff" fill="none" stroke-width="3"/>
+            <path d="M303 136H321V149H303Z" fill="url(#joint)"/>
+            <path d="M270 153 285 142H339L354 153 348 163H276Z" fill="url(#shell)" stroke="#97cbec"/>
+            <path d="M276 158 264 176V206L272 210 276 202V181L290 160M348 158 360 176V206L352 210 348 202V181L334 160" stroke="#90c7e8" fill="url(#joint)" stroke-width="2"/>
+            <path d="M274 188V201M350 188V201" stroke="#99f3ff" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <!-- Current observation and possible future. -->
+          <ellipse cx="317" cy="243" rx="42" ry="13" fill="#050e1c" opacity=".66"/>
+          <ellipse cx="312" cy="243" rx="46" ry="17" fill="none" stroke="#ffc670" stroke-opacity=".55" stroke-dasharray="3 4"/>
+          <path d="M290 205C266 196 266 228 292 225" stroke="#ffcf79" stroke-width="7" fill="none"/>
+          <path d="M286 193Q287 223 292 239Q312 251 332 239Q337 223 338 193Z" fill="url(#ceramic)" stroke="#ffe4a1"/>
+          <ellipse cx="312" cy="193" rx="26" ry="9" fill="#d88331" stroke="#fff0bc" stroke-width="3"/>
+          <path d="M291 196Q312 185 333 196Q312 205 291 196Z" fill="#a36232"/>
+          <path d="M296 206 299 231" stroke="#fff6c5" stroke-linecap="round" stroke-width="3" opacity=".8"/>
+          <g class="predicted" fill="none" stroke-linecap="round">
+            <path d="M365 180C397 69 488 57 490 128" stroke="url(#arc)" stroke-width="3.5" stroke-dasharray="5 9"/>
+            <path d="M482 119 490 132 498 119" stroke="#75fed5" stroke-width="3.5"/>
+            <g stroke="#85ffdd" stroke-width="2" stroke-dasharray="5 4">
+              <path d="M467 169C445 161 445 190 468 188"/>
+              <path d="M466 157 471 200Q490 212 509 200L514 157Z" fill="#39efbf" fill-opacity=".16"/>
+              <ellipse cx="490" cy="157" rx="24" ry="8" fill="#39efbf" fill-opacity=".18"/>
+            </g>
+          </g>
+          <g font-size="16" font-weight="650" letter-spacing="1">
+            <path d="M294 248 264 265H223" stroke="#ffcf85" fill="none"/>
+            <text x="214" y="271" text-anchor="end" fill="#ffda96">当前观测</text>
+            <path d="M518 229 540 253H558" stroke="#62deb8" fill="none"/>
+            <text x="568" y="259" fill="#82edcc">目标</text>
+            <text class="predicted" x="435" y="66" fill="#cafae9" text-anchor="middle">一种可能的未来</text>
+          </g>
+        </svg>
+        <nav class="scene-routes" aria-label="按研究问题选路线">
+          <a href="jepa-route.html"><strong>JEPA</strong><span>预测特征</span></a>
+          <a href="dreamer-route.html"><strong>Dreamer</strong><span>想象中学策略</span></a>
+          <a href="kairos-route.html"><strong>Kairos</strong><span>预测动作</span></a>
+          <a href="boundless-flow.html"><strong>Boundless</strong><span>生成未来视频</span></a>
+        </nav>
       </div>
     </section>
 
     <aside class="evidence-banner" role="note">
-      <strong>READING RULE · 阅读规则</strong>
-      <span>先确认模型版本和输入输出，再判断它是否负责预测、动作选择或闭环控制。页面将论文事实、代码核验和研究推断分别标注。</span>
-      <a href="#status">查看三层状态 ↓</a>
+      <strong>读图提示</strong>
+      <span>先找模型的输入和输出，再找谁选择动作。图中的移杯任务用于讲解，浏览器里没有运行或训练这些模型。</span>
+      <a href="#status">了解证据与进度 ↓</a>
     </aside>
 
     <section class="section foundation-section" id="foundation" aria-labelledby="foundation-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">COMMON FOUNDATION · 共同基础</p>
-          <h2 id="foundation-title">六个环节，构成世界模型的通用阅读框架</h2>
+          <h2 id="foundation-title">从观测到行动的六个环节</h2>
         </div>
-        <p>不同路线会省略、替换或外置某些环节。先掌握每一环的术语和职责，再进入具体模型。</p>
+        <p>沿箭头看每一步收到什么、交出什么。有些模型只负责其中几步，其余工作由其他模块完成。</p>
       </div>
 
       <ol class="foundation-flow" aria-label="世界模型六环通用流程">
@@ -99,7 +198,7 @@
           <h3>Encoder</h3>
           <strong>编码器</strong>
           <p>把高维观测转换成紧凑特征，保留后续预测与决策需要的信息。</p>
-          <dl><div><dt>输入</dt><dd>图像／视频／状态</dd></div><div><dt>输出</dt><dd>Feature / Embedding</dd></div></dl>
+          <dl><div><dt>输入</dt><dd>图像／视频／状态</dd></div><div><dt>输出</dt><dd>特征向量</dd></div></dl>
         </li>
         <li class="flow-arrow" aria-hidden="true"><span>represent</span></li>
         <li class="foundation-node tone-violet">
@@ -138,16 +237,16 @@
           <dl><div><dt>输入</dt><dd>未来轨迹／价值</dd></div><div><dt>输出</dt><dd>动作或动作序列</dd></div></dl>
         </li>
       </ol>
-      <p class="foundation-note"><span>闭环提示</span> 动作执行后，环境产生新的 Observation；系统再次编码、预测与决策。</p>
+      <p class="foundation-note"><span>闭环提示</span> 执行动作后，系统读取新的观测，再次编码、预测和决策。</p>
     </section>
 
     <section class="section" id="routes" aria-labelledby="route-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">ROUTE COMPASS · 路线罗盘</p>
-          <h2 id="route-title">四条路线关注未来的不同层面</h2>
+          <h2 id="route-title">四条路线分别预测什么？</h2>
         </div>
-        <p>快速定位研究问题，再沿对应路径逐页学习。路线卡中的能力描述均绑定到具体模型或公开检查点。</p>
+        <p>比较每条路线的研究问题、输出和动作接口，再选择感兴趣的专题。</p>
       </div>
 
       <div class="route-compass">
@@ -186,12 +285,13 @@
       <div class="section-heading progress-heading">
         <div>
           <p class="eyebrow">LEARNING PATHS · 学习路径</p>
-          <h2 id="path-title">按顺序进入全部 11 个专题页</h2>
+          <h2 id="path-title">11 个专题的学习路径</h2>
         </div>
         <div class="progress-summary" aria-live="polite">
           <div class="progress-ring" id="overallRing" style="--progress:0"><span id="overallPercent">0%</span></div>
-          <div><strong id="overallCount">已学 0 / 11</strong><span>进度仅保存在当前浏览器</span></div>
-          <button id="resetProgress" type="button">清空标记</button>
+          <div><strong id="overallCount">已学 0 / 11</strong><span data-storage-note>进度仅保存在当前浏览器和站点。</span></div>
+          <button id="resetProgress" type="button" disabled>清空标记</button>
+          <button id="undoProgress" type="button" hidden>撤销清空</button>
         </div>
       </div>
 
@@ -273,33 +373,33 @@
 
     <section class="section glossary-section" id="glossary" aria-labelledby="glossary-title">
       <div class="section-heading">
-        <div><p class="eyebrow">GLOSSARY · 术语索引</p><h2 id="glossary-title">先掌握这 11 个词，再读模型结构</h2></div>
+        <div><p class="eyebrow">GLOSSARY · 术语索引</p><h2 id="glossary-title">读图常用的 11 个术语</h2></div>
         <p>术语卡给出研究语境中的最小定义。按 <kbd>⌘ K</kbd> 或 <kbd>Ctrl K</kbd> 可搜索术语和专题页。</p>
       </div>
       <div class="glossary-grid">
-        <article id="term-world-model"><span>01</span><h3>World Model</h3><strong>世界模型</strong><p>学习环境状态及其随时间、动作变化规律的内部模拟器。</p></article>
-        <article id="term-observation"><span>02</span><h3>Observation</h3><strong>观测</strong><p>智能体当前可获得的图像、视频、状态、传感器或语言信息。</p></article>
-        <article id="term-encoder"><span>03</span><h3>Encoder</h3><strong>编码器</strong><p>把高维观测转换为模型可计算的特征或潜在状态。</p></article>
-        <article id="term-latent"><span>04</span><h3>Latent State</h3><strong>潜在状态</strong><p>模型内部压缩后的世界状态表示，通常无法逐维直接解释。</p></article>
-        <article id="term-dynamics"><span>05</span><h3>Dynamics Model</h3><strong>动力学模型</strong><p>预测当前状态在时间和可选动作影响下怎样演化。</p></article>
-        <article id="term-rollout"><span>06</span><h3>Rollout</h3><strong>多步推演</strong><p>递归预测多个未来步骤，形成状态或视频轨迹。</p></article>
-        <article id="term-action-conditioning"><span>07</span><h3>Action Conditioning</h3><strong>动作条件</strong><p>把候选或给定动作送入预测模型，使未来结果随动作改变。</p></article>
-        <article id="term-policy"><span>08</span><h3>Policy</h3><strong>策略</strong><p>依据当前状态生成动作或动作概率分布的决策函数。</p></article>
-        <article id="term-planner"><span>09</span><h3>Planner / MPC</h3><strong>规划器／模型预测控制</strong><p>评估候选未来并反复选择近期动作，执行后重新规划。</p></article>
-        <article id="term-closed-loop"><span>10</span><h3>Closed-loop Control</h3><strong>闭环控制</strong><p>执行动作后读取新观测，持续修正预测和控制。</p></article>
-        <article id="term-probe"><span>11</span><h3>Probe / Prober</h3><strong>探针</strong><p>冻结主模型后训练的小型预测器，用于检验 latent 是否包含指定信息。</p></article>
+        <article tabindex="-1" id="term-world-model"><span>01</span><h3>World Model</h3><strong>世界模型</strong><p>学习环境状态及其随时间、动作变化规律的内部模拟器。</p></article>
+        <article tabindex="-1" id="term-observation"><span>02</span><h3>Observation</h3><strong>观测</strong><p>智能体当前可获得的图像、视频、状态、传感器或语言信息。</p></article>
+        <article tabindex="-1" id="term-encoder"><span>03</span><h3>Encoder</h3><strong>编码器</strong><p>把高维观测转换为模型可计算的特征或潜在状态。</p></article>
+        <article tabindex="-1" id="term-latent"><span>04</span><h3>Latent State</h3><strong>潜在状态</strong><p>模型内部压缩后的世界状态表示，通常无法逐维直接解释。</p></article>
+        <article tabindex="-1" id="term-dynamics"><span>05</span><h3>Dynamics Model</h3><strong>动力学模型</strong><p>预测当前状态在时间和可选动作影响下怎样演化。</p></article>
+        <article tabindex="-1" id="term-rollout"><span>06</span><h3>Rollout</h3><strong>多步推演</strong><p>递归预测多个未来步骤，形成状态或视频轨迹。</p></article>
+        <article tabindex="-1" id="term-action-conditioning"><span>07</span><h3>Action Conditioning</h3><strong>动作条件</strong><p>把候选或给定动作送入预测模型，使未来结果随动作改变。</p></article>
+        <article tabindex="-1" id="term-policy"><span>08</span><h3>Policy</h3><strong>策略</strong><p>依据当前状态生成动作或动作概率分布的决策函数。</p></article>
+        <article tabindex="-1" id="term-planner"><span>09</span><h3>Planner / MPC</h3><strong>规划器／模型预测控制</strong><p>评估候选未来并反复选择近期动作，执行后重新规划。</p></article>
+        <article tabindex="-1" id="term-closed-loop"><span>10</span><h3>Closed-loop Control</h3><strong>闭环控制</strong><p>执行动作后读取新观测，持续修正预测和控制。</p></article>
+        <article tabindex="-1" id="term-probe"><span>11</span><h3>Probe / Prober</h3><strong>探针</strong><p>冻结主模型后训练的小型预测器，用于检验 latent 是否包含指定信息。</p></article>
       </div>
     </section>
 
     <section class="section status-section" id="status" aria-labelledby="status-title">
       <div class="section-heading">
-        <div><p class="eyebrow">THREE-LAYER STATUS · 三层状态</p><h2 id="status-title">研究结论、页面完成度与个人进度分别记录</h2></div>
-        <p>三层状态解决三个问题：依据是否充分、页面是否可用、你是否完成学习。</p>
+        <div><p class="eyebrow">THREE-LAYER STATUS · 三层状态</p><h2 id="status-title">如何核对资料和记录进度</h2></div>
+        <p>分开检查材料出处、页面功能和自己的学习记录。</p>
       </div>
       <div class="status-grid">
         <article class="status-card evidence-state">
           <span class="status-number">L1</span><div><small>RESEARCH EVIDENCE</small><h3>研究证据层</h3></div>
-          <p>标注论文事实、作者声明、代码核验、项目推断与待核验项。每项能力均绑定模型版本和公开来源。</p>
+          <p>标注论文事实、作者声明、代码核验、项目推断与待核验项。每篇末尾可查阅相关论文或代码版本。</p>
           <ul><li><i class="dot verified"></i>论文／代码直接支持</li><li><i class="dot inferred"></i>依据公开材料的项目推断</li><li><i class="dot pending"></i>尚未完成复现或验证</li></ul>
         </article>
         <article class="status-card page-state">
@@ -309,20 +409,20 @@
         </article>
         <article class="status-card learning-state">
           <span class="status-number">L3</span><div><small>LEARNING PROGRESS</small><h3>个人学习层</h3></div>
-          <p>点击“标记已学”手动记录。数据使用 localStorage 保存在当前浏览器，不上传账号或服务器。</p>
+          <p>点击“标记已学”手动记录。浏览器通过 localStorage 在本站保存进度，不上传账号或服务器。</p>
           <div class="status-metric"><strong id="statusProgress">0 / 11</strong><span>当前浏览器已学页面</span></div>
         </article>
       </div>
     </section>
 
     <section class="closing-section" aria-labelledby="closing-title">
-      <div><p class="eyebrow">START WITH A QUESTION</p><h2 id="closing-title">先问模型预测什么，再问它如何影响动作。</h2><p>沿六环基础确认系统职责；进入专题页核对版本；最后回到统一比较页建立完整研究坐标。</p></div>
+      <div><p class="eyebrow">START WITH A QUESTION</p><h2 id="closing-title">该由谁来选择动作？</h2><p>读完专题后，试着用自己的话解释杯子会怎么移动，以及夹爪的动作由谁选择。</p></div>
       <div class="closing-actions"><a class="button primary" href="jepa-route.html">从 JEPA 开始 →</a><a class="button secondary" href="model-comparison.html">打开四路线比较</a></div>
     </section>
   </main>
 
   <footer>
-    <span>World Model Atlas · Evidence-aligned visual learning</span>
+    <a href="https://github.com/chenyl-cloud/world-model-atlas" rel="noopener noreferrer" target="_blank">World Model Atlas · GitHub ↗</a>
     <a href="#page-title">返回顶部 ↑</a>
   </footer>
 
@@ -332,8 +432,8 @@
         <div><small>ATLAS SEARCH</small><h2 id="search-title">搜索路线、页面与术语</h2></div>
         <button id="searchClose" type="button" aria-label="关闭搜索">Esc</button>
       </div>
-      <label class="search-box" for="searchInput"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" autocomplete="off" placeholder="例如：latent、闭环、DreamerV3"><kbd>↵</kbd></label>
-      <p class="search-hint">输入中文或英文；↑ ↓ 选择，Enter 打开，Esc 关闭。</p>
+      <label class="search-box" for="searchInput"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="searchInput" type="search" role="combobox" aria-label="搜索知识地图" aria-expanded="false" aria-autocomplete="list" aria-controls="searchResults" autocomplete="off" placeholder="搜索 V-JEPA 2、MPC 或闭环"><kbd>↵</kbd></label>
+      <p class="search-hint">↑ ↓ 选择，Enter 打开，Esc 关闭。<span id="searchCount" role="status"></span></p>
       <div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>
     </div>
   </dialog>

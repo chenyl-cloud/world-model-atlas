@@ -40,13 +40,18 @@
     @media(max-width:430px){.term-rail,.overview-loop{grid-template-columns:1fr}.mobile-parallel,.mobile-parallel.three{grid-template-columns:1fr}.mobile-parallel.three .mobile-card:last-child{grid-column:auto}.loop-item:last-child{grid-column:auto}.io-grid{grid-template-columns:1fr}.toolbar-group:first-child{grid-template-columns:repeat(3,1fr)}.toolbar-group:first-child .step-counter{grid-column:1/-1;justify-self:start;text-align:left}.toolbar-group:first-child .toolbar-label{grid-column:1/-1}h1{font-size:38px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
-      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a>
-      <div class="top-meta" aria-label="页面证据状态"><span class="status-chip warn">PREPRINT</span><span class="status-chip warn">NO OFFICIAL CODE</span><span class="status-chip warn">NOT REPRODUCED</span></div>
-    </header>
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30"><span>World Model Atlas</span></a>
+      <div class="top-meta" aria-label="页面证据状态"><span class="status-chip warn">PREPRINT</span><span class="status-chip warn">PAPER ONLY</span><span class="status-chip warn">NOT REPRODUCED</span></div>
+    <a class="atlas-jump" href="#review">复习与进度 ↓</a>
+  </header>
     <main>
       <section class="hero" aria-labelledby="page-title">
         <div>
@@ -55,12 +60,12 @@
           <p class="hero-copy">Dreamer 4 用 <strong>Causal Tokenizer</strong> 压缩视频，用 <strong>Shortcut-forcing Transformer</strong> 学习动作条件未来；策略与价值头随后在冻结世界模型生成的 imagined rollouts 中优化。</p>
         </div>
         <div class="hero-links" aria-label="一手来源">
-          <a class="link-chip" href="https://arxiv.org/abs/2509.24527" target="_blank" rel="noreferrer">arXiv 论文 ↗</a>
+          <a class="link-chip" href="https://arxiv.org/abs/2509.24527v1" target="_blank" rel="noreferrer">arXiv 论文 ↗</a>
           <a class="link-chip" href="https://danijar.com/project/dreamer4/" target="_blank" rel="noreferrer">作者项目页 ↗</a>
         </div>
       </section>
 
-      <div class="evidence-banner"><strong>Evidence boundary · 证据边界</strong><span>当前页面按 arXiv v1 与作者项目页重绘方法链。作者未发布官方代码或权重，页面不提供代码核验与复现完成标签。</span></div>
+      <div class="evidence-banner"><strong>Evidence boundary · 证据边界</strong><span>当前页面按 arXiv v1 与作者项目页重绘方法链。本页未核验官方代码或权重，也未复现实验。</span></div>
 
       <section class="overview-loop" aria-label="Dreamer 4 总链条">
         <div class="loop-item"><small>01 · COMPRESS</small><strong>Causal Tokenizer</strong><span>将视频压缩为连续表示</span></div>
@@ -100,7 +105,7 @@
             <h2 id="detailTitle">Offline Video Frames</h2><p class="detail-meaning" id="detailMeaning">离线视频帧</p><p class="detail-summary" id="detailSummary">固定数据集提供按时间排列的视觉经验，整个训练过程不需要在线收集新环境数据。</p>
             <div class="io-grid"><div class="io-item"><span>INPUT · 输入</span><strong id="detailInput">Offline Videos</strong></div><div class="io-item"><span>OUTPUT · 输出</span><strong id="detailOutput">Time-Ordered Frames</strong></div></div>
             <div class="role-box"><span>RESPONSIBILITY · 本环职责</span><strong id="detailRole">提供世界表示学习所需的原始视觉序列</strong></div>
-            <div class="detail-evidence"><h3>Evidence · 证据范围</h3><p id="detailEvidence">论文 Algorithm 1 与 §3.1 将离线视频定义为 Tokenizer 预训练入口。</p><a id="detailLink" href="https://arxiv.org/abs/2509.24527" target="_blank" rel="noreferrer">打开对应一手来源 ↗</a></div>
+            <div class="detail-evidence"><h3>Evidence · 证据范围</h3><p id="detailEvidence">论文 Algorithm 1 与 §3.1 将离线视频定义为 Tokenizer 预训练入口。</p><a id="detailLink" href="https://arxiv.org/abs/2509.24527v1" target="_blank" rel="noreferrer">打开对应一手来源 ↗</a></div>
             <div class="status-line"><span class="status-dot"></span><span>教学重绘 · 预印本结构已核验 · 无作者代码复核</span></div>
           </aside>
         </div>
@@ -149,7 +154,7 @@
             <article class="card accent-violet"><span class="card-label">INTERACTIVE WORLD MODEL</span><h3>14 / 16 交互任务</h3><ul><li>人类在 Minecraft world model 中操作</li><li>单 H100 报告 21 FPS</li><li>上下文长度 9.6 秒</li><li>该结果不代表机器人策略成功率</li></ul></article>
             <article class="card accent-cyan"><span class="card-label">MODEL-DESIGN ABLATION</span><h3>FVD 57</h3><ul><li>用于模型设计比较的独立消融协议</li><li>每个配置训练 48 小时</li><li>评估 1024 段、每段 384 帧的视频</li><li>按 16 帧分块计算，不能与智能体成功率直接合并解释</li></ul></article>
             <article class="card accent-coral"><span class="card-label">ACTION GENERALIZATION</span><h3>少量动作标注可迁移</h3><ul><li>10 h：归一化 PSNR 53%、SSIM 75%</li><li>100 h：归一化 PSNR 85%、SSIM 100%</li><li>仅 Overworld 有动作标签时，Nether / End 为 76% / 80%</li><li>该分支不代表主 Diamond agent 的训练规模</li></ul></article>
-            <article class="card accent-amber"><span class="card-label">LIMITATIONS</span><h3>记忆与 inventory 仍有限</h3><ul><li>论文称模型距离完整游戏克隆仍有差距</li><li>inventory items 有时不清晰或随时间变化</li><li>机器人部分属于反事实视频生成演示</li><li>作者代码与权重尚未发布</li></ul></article>
+            <article class="card accent-amber"><span class="card-label">LIMITATIONS</span><h3>记忆与 inventory 仍有限</h3><ul><li>论文称模型距离完整游戏克隆仍有差距</li><li>inventory items 有时不清晰或随时间变化</li><li>机器人部分属于反事实视频生成演示</li><li>本页未核验官方代码与权重</li></ul></article>
           </div>
         </section>
 
@@ -162,7 +167,7 @@
             <div class="boundary-item"><strong>ROBOT VIDEO DEMO · SOAR</strong>机器人演示约含 180 小时 SOAR 数据、7D 相对末端执行器动作、256×256 与 5 FPS；证据范围仅覆盖人类控制的动作条件反事实视频生成。</div>
             <div class="boundary-item"><strong>INDEXING NOTE · MTP L=8</strong>论文保留 L=8 记号；公式索引与自然语言描述存在计数解释空间，本页不补造偏移索引。</div>
             <div class="boundary-item"><strong>UNDISCLOSED SETTINGS</strong>正文未统一披露 λ、imagined rollout horizon、Phase 3 optimizer 与 learning rate，本页保持空缺。</div>
-            <div class="boundary-item"><strong>NO OFFICIAL CODE</strong>截至本页核验日期，论文与作者项目页没有作者官方代码或权重入口。</div>
+            <div class="boundary-item"><strong>PAPER ONLY</strong>截至本页核验日期，论文与作者项目页没有作者官方代码或权重入口。</div>
             <div class="boundary-item"><strong>NOT REPRODUCED</strong>页面只做结构解释和证据整理，不提供训练复跑或 benchmark 复现声明。</div>
           </div>
         </section>
@@ -172,11 +177,12 @@
           <a class="route-card" href="dreamer-route.html"><small>OVERVIEW · 系列总览</small><strong>Dreamer 系列演化</strong><span>比较 V1–V3 的 RSSM 主线与 Dreamer 4 的离线视频世界模型架构。</span></a>
         </nav>
       </div>
+      <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="dreamer4"></aside>
     </main>
   </div>
 
   <script>
-    const OFFICIAL={paper:'https://arxiv.org/abs/2509.24527',project:'https://danijar.com/project/dreamer4/'};
+    const OFFICIAL={paper:'https://arxiv.org/abs/2509.24527v1',project:'https://danijar.com/project/dreamer4/'};
     const TONES={cyan:'#58d6ff',violet:'#9b7bff',mint:'#46e6a8',amber:'#ffc85c',coral:'#ff7a8a'};
     const commonEvidence='Dreamer 4 arXiv v1；当前没有作者官方代码或权重可供实现级交叉核验。';
     const node=(key,title,meaning,role,input,output,beginner,technical,evidence,tone='cyan',flags='')=>({key,title,meaning,role,input,output,beginner,technical,evidence:`${evidence} ${commonEvidence}`,tone,flags});

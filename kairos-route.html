@@ -22,11 +22,16 @@
     @media(max-width:430px){.term-rail{grid-template-columns:1fr}.toolbar-group:first-child{grid-template-columns:repeat(3,1fr)}.step-counter{grid-column:1/-1;text-align:left}.status-chip{min-height:28px;padding:4px 8px;font-size:9px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a>
+    <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30"><span>World Model Atlas</span></a>
     <div class="top-meta"><span class="status-chip">GENERATIVE WORLD MODEL</span><span class="status-chip">Kairos · 2025–2026</span><span class="status-chip">论文 + 代码 + 模型卡核验</span></div>
+  <a class="atlas-jump" href="#review">复习与进度 ↓</a>
   </header>
   <main>
     <section class="hero" aria-labelledby="page-title">
@@ -70,6 +75,7 @@
 
       <section class="learning-section"><div class="section-heading"><div><p class="eyebrow">Learning route</p><h2>继续进入 Kairos v3 技术主图</h2></div><p>技术页拆解 control-sufficient state、跨本体数据课程、混合时序记忆与 WAM 推理；随后进入 Boundless 动作条件视频世界模型。</p></div><nav class="route-nav" aria-label="学习路线导航"><a class="route-card" href="jepa-route.html"><small>PREVIOUS ROUTE</small><strong>JEPA 路线</strong><span>在表征空间学习与预测。</span></a><a class="route-card" href="dreamer-route.html"><small>PREVIOUS ROUTE</small><strong>Dreamer 系列</strong><span>在潜在想象中学习控制。</span></a><a class="route-card" href="kairos-flow.html"><small>NEXT MODEL</small><strong>Kairos v3 技术页</strong><span>共享状态、未来生成与动作预测。</span></a><a class="route-card" href="boundless-flow.html"><small>NEXT ROUTE</small><strong>Boundless World Model</strong><span>动作条件视频生成、动作注入与分块长时推演。</span></a><a class="route-card" href="model-comparison.html"><small>COMPARE · FOUR ROUTES</small><strong>四路线统一比较</strong><span>固定任务，对照四条路线的动作、决策与证据边界。</span></a></nav></section>
     </div>
+    <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="kairos-route"></aside>
   </main>
   <script>
     const tones={cyan:'#58d6ff',violet:'#9b7bff',mint:'#46e6a8',amber:'#ffc85c',coral:'#ff7a8a'};

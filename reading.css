@@ -1,0 +1,79 @@
+/* Isolate shared reading controls from the different diagram styles. */
+.atlas-lesson {
+  --lesson-accent: #72deff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 28%);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(22px, 3vw, 48px);
+  margin: 32px auto 0;
+  color: #edf5ff;
+  border: 1px solid #2b425e;
+  border-radius: 22px;
+  background: linear-gradient(125deg, #102337, #0a1728 72%);
+  text-align: left;
+  scroll-margin-top: 100px;
+}
+.atlas-lesson[data-atlas-lesson^="dreamer"] { --lesson-accent: #c1adff; }
+.atlas-lesson[data-atlas-lesson^="kairos"] { --lesson-accent: #63ebbb; }
+.atlas-lesson[data-atlas-lesson="boundless"] { --lesson-accent: #ffcf75; }
+.atlas-lesson .lesson-label { font: 650 12px/1.6 ui-monospace, monospace; color: var(--lesson-accent); letter-spacing: .08em; }
+.atlas-lesson h2 { margin: 10px 0 16px; font-size: clamp(20px, 2vw, 30px); line-height: 1.4; letter-spacing: -.02em; }
+.atlas-lesson details { margin: 0; padding: 0; background: none; border: 0; }
+.atlas-lesson summary { width: fit-content; color: var(--lesson-accent); font-size: 14px; line-height: 2; cursor: pointer; }
+.atlas-lesson details p { max-width: 55em; margin: 12px 0; color: #d0dcee; font-size: 15px; line-height: 1.8; }
+.atlas-lesson b { margin-right: .75em; color: #fff; }
+.atlas-lesson .lesson-refs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 18px 0 9px; }
+.atlas-lesson a { text-decoration: none; color: #d3e6fa; font-size: 14px; line-height: 1.6; }
+.atlas-lesson .lesson-refs a { padding-block: 5px; border-bottom: 1px solid #3a536b; overflow-wrap: anywhere; }
+.atlas-lesson a:hover, .atlas-lesson .lesson-home span { color: var(--lesson-accent); }
+.atlas-lesson small { display: block; color: #a4b9cf; font-size: 12px; font-weight: 400; line-height: 1.65; letter-spacing: normal; }
+.atlas-lesson .lesson-actions { display: grid; min-width: 0; gap: 12px; }
+.atlas-lesson .lesson-home { display: flex; justify-content: space-between; gap: 8px; }
+.atlas-lesson button, .atlas-lesson .lesson-next {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid #3a536b;
+  border-radius: 12px;
+  background: #12263c;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: #e8f3ff;
+  text-align: center;
+  cursor: pointer;
+}
+.atlas-lesson button[aria-pressed="true"] { color: #63ebbb; border-color: #63ebbb; background: #102d30; }
+.atlas-lesson .lesson-next { background: var(--lesson-accent); border-color: transparent; color: #061626; }
+.atlas-lesson button:hover, .atlas-lesson .lesson-next:hover { border-color: white; filter: brightness(1.08); }
+.atlas-lesson :focus-visible { outline: 2px solid #ffe08a; outline-offset: 4px; }
+@media (max-width: 810px) {
+  .atlas-lesson { grid-template-columns: minmax(0, 1fr); }
+  .atlas-lesson .lesson-actions { padding-top: 20px; border-top: 1px solid #2b425e; }
+}
+
+.topbar .atlas-mark { flex-shrink: 0; }
+.topbar .top-meta { margin-left: auto; }
+.topbar .atlas-jump {
+  flex: none;
+  font-size: 13px;
+  padding: 9px 0;
+  text-decoration: none;
+  color: #85dfff;
+}
+.topbar .atlas-jump:hover { text-decoration: underline; }
+@media (max-width: 1050px) {
+  /* Multi-row sticky headers can hide diagrams on phones and tablets. */
+  .topbar { position: static; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; align-items: center; }
+  .topbar .atlas-jump { margin-left: auto; }
+  .topbar .top-meta { order: 1; width: 100%; justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .topbar .brand { font-size: 15px; gap: 8px; }
+  .topbar .atlas-mark { width: 26px; height: 26px; }
+  .topbar .atlas-jump { font-size: 12px; }
+  .topbar .top-meta { flex-wrap: wrap; gap: 8px 12px; font-size: 11px; }
+}

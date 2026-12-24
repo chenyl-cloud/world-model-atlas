@@ -21,9 +21,14 @@
     @media(max-width:430px){.term-rail{grid-template-columns:1fr}.toolbar-group:first-child{grid-template-columns:repeat(3,1fr)}.step-counter{grid-column:1/-1;text-align:left}.status-chip{min-height:28px;padding:4px 8px;font-size:9px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span><span>World Model Atlas</span></a><div class="top-meta"><span class="status-chip">KAIROS PAPER v3</span><span class="status-chip">WAM · 2026</span><span class="status-chip">代理证据边界已标注</span></div></header>
+  <header class="topbar"><a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30"><span>World Model Atlas</span></a><div class="top-meta"><span class="status-chip">KAIROS PAPER v3</span><span class="status-chip">WAM · 2026</span><span class="status-chip">代理证据边界已标注</span></div><a class="atlas-jump" href="#review">复习与进度 ↓</a>
+  </header>
   <main>
     <section class="hero" aria-labelledby="page-title"><div><p class="eyebrow">Kairos v3 · technical flow</p><h1 id="page-title">把世界信息压缩为控制充分状态，再预测未来动作</h1><p class="hero-copy">从数据课程、共享状态、时序记忆到 WAM 推理，逐环理解 Kairos v3 如何连接未来生成与动作预测。</p></div><div class="hero-side"><div class="hero-fact"><small>FUNCTIONAL TARGET</small><strong>Control-Sufficient State：保留下一步控制需要的物体、接触、任务与失败边界信息。</strong></div><div class="hero-fact"><small>DIRECT ACTION SUPPORT</small><strong>当前仅 RoboTwin 2.0 与 LIBERO-Plus 两个专项 WAM 权重明确支持可执行动作预测。</strong></div></div></section>
     <div class="evidence-banner"><strong>Research discipline · 科研边界</strong><span>论文将现有视频、模拟动作与部署结果称为 proxy evidence。真实机器人闭环 regret 降低仍是后续验证目标。</span></div>
@@ -56,6 +61,7 @@
 
       <section class="learning-section"><div class="section-heading"><div><p class="eyebrow">Learning route</p><h2>回到家族地图或继续下一条路线</h2></div><p>Kairos 技术页之后进入 Boundless World Model，继续学习动作条件视频预测与分块自回归推演。</p></div><nav class="route-nav" aria-label="学习路线导航"><a class="route-card" href="kairos-route.html"><small>FAMILY MAP</small><strong>Kairos／开悟总览</strong><span>重新查看品牌、版本、能力与证据边界。</span></a><a class="route-card" href="dreamer-route.html"><small>PREVIOUS ROUTE</small><strong>Dreamer 系列</strong><span>潜在想象与策略学习。</span></a><a class="route-card" href="jepa-route.html"><small>FOUNDATION ROUTE</small><strong>JEPA 路线</strong><span>表征空间预测与动作条件扩展。</span></a><a class="route-card" href="boundless-flow.html"><small>NEXT ROUTE</small><strong>Boundless World Model</strong><span>动作条件视频生成、动作注入与分块长时推演。</span></a></nav></section>
     </div>
+    <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="kairos-flow"></aside>
   </main>
   <script>
     const tones={cyan:'#58d6ff',violet:'#9b7bff',mint:'#46e6a8',amber:'#ffc85c',coral:'#ff7a8a'};

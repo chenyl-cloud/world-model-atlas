@@ -437,13 +437,18 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <div class="page-shell" id="app">
     <header class="topbar">
-      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><span class="brand-mark" aria-hidden="true"></span>World Model Atlas</a>
+      <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页"><img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30">World Model Atlas</a>
       <div class="top-meta"><span>JEPA 路线</span><span>V-JEPA · 2024</span><span>论文 + 代码已核验</span></div>
-    </header>
+    <a class="atlas-jump" href="#review">复习与进度 ↓</a>
+  </header>
 
     <main>
       <section class="hero" aria-labelledby="page-title">
@@ -809,6 +814,7 @@
           </div>
         </section>
       </div>
+      <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="v-jepa"></aside>
     </main>
   </div>
 

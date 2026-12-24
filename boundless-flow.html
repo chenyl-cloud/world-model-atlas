@@ -7,20 +7,25 @@
   <title>Boundless World Model 交互流程 · World Model Atlas</title>
   <link rel="stylesheet" href="boundless-flow.css">
   <script src="boundless-flow.js" defer></script>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30">
       <span>World Model Atlas</span>
     </a>
     <div class="top-meta" aria-label="页面状态">
       <span class="status-chip">ROUTE 04 · BOUNDLESS</span>
       <span class="status-chip">WAN2.2-TI2V-5B</span>
       <span class="status-chip">OFFICIAL CODE · 2026</span>
-      <span class="status-chip warning">TECHNICAL REPORT PENDING</span>
+      <span class="status-chip warning">CODE SNAPSHOT · 44acfd1</span>
       <a class="link-chip" href="https://github.com/boundless-large-model/boundless-world-model" target="_blank" rel="noreferrer">官方仓库 ↗</a>
     </div>
+  <a class="atlas-jump" href="#review">复习与进度 ↓</a>
   </header>
 
   <main id="app">
@@ -301,7 +306,7 @@
           <article class="card warning">
             <span class="card-label">README TODO</span>
             <h3>训练发布仍列为待办</h3>
-            <p>固定提交的 README 仍包含 <code>Release training code</code>。官方文档尚未宣布完整训练包已经闭环。</p>
+            <p>固定提交的 README 仍包含 <code>Release training code</code>。仅凭这份快照无法确认完整训练流程可用。</p>
           </article>
           <article class="card">
             <span class="card-label">FILES PRESENT</span>
@@ -439,6 +444,7 @@
         <a class="route-card" href="model-comparison.html"><small>NEXT ROUTE</small><strong>四路线统一比较</strong><span>用同一机器人任务比较 JEPA、Dreamer、Kairos 与 Boundless。</span></a>
       </nav>
     </div>
+    <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="boundless"></aside>
   </main>
 </body>
 </html>

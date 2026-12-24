@@ -8,19 +8,24 @@
   <link rel="stylesheet" href="boundless-flow.css">
   <link rel="stylesheet" href="model-comparison.css">
   <script src="model-comparison.js" defer></script>
+  <link rel="stylesheet" href="reading.css">
+  <script src="atlas-data.js" defer></script>
+  <script src="reading.js" defer></script>
+  <link rel="icon" href="atlas.svg" type="image/svg+xml">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="返回 World Model Atlas 首页">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <img src="atlas.svg" alt="" class="atlas-mark" width="30" height="30">
       <strong>World Model Atlas</strong>
     </a>
     <div class="top-meta" aria-label="页面状态">
-      <span>ROUTE 05 · COMPARE</span>
+      <span>ATLAS · COMPARE</span>
       <span>4 RESEARCH ROUTES</span>
       <span>VERSION-BOUND EVIDENCE</span>
       <a href="#source-title">来源索引 ↓</a>
     </div>
+  <a class="atlas-jump" href="#review">复习与进度 ↓</a>
   </header>
 
   <main class="site-shell comparison-shell">
@@ -175,7 +180,7 @@
             <tr><td>动作如何进入</td><td>只在动作条件 predictor 路径进入</td><td>进入 RSSM prior；Actor 生成想象动作</td><td>Action DiT 或联合世界—动作路径</td><td>Action Encoder → context + AdaLN</td></tr>
             <tr><td>决策方式</td><td>V-JEPA 2-AC：MPC／CEM</td><td>Actor／Critic 学习，Actor 部署输出</td><td>专项 WAM 生成动作；其余路径需外部系统</td><td>公开管线无动作选择</td></tr>
             <tr><td>长时机制</td><td>多步 latent rollout</td><td>RSSM prior imagination</td><td>Hybrid Linear Temporal Attention</td><td>Autoregressive Chunk Rollout</td></tr>
-            <tr><td>核心风险</td><td>动作能力易被迁移到 action-free 预训练</td><td>模型偏差影响想象策略</td><td>家族与检查点能力边界复杂</td><td>生成误差回流；训练闭环尚未公开完成</td></tr>
+            <tr><td>核心风险</td><td>动作能力易被迁移到 action-free 预训练</td><td>模型偏差影响想象策略</td><td>家族与检查点能力边界复杂</td><td>生成误差可能累积，本站未复现完整训练流程</td></tr>
           </tbody>
         </table>
       </div>
@@ -217,6 +222,7 @@
       <a class="route-card" href="boundless-flow.html"><small>ROUTE 04</small><strong>Boundless</strong><span>给定动作生成未来视频。</span></a>
       <a class="route-card current" href="#page-title" aria-current="page"><small>ROUTE 05</small><strong>四路线比较</strong><span>同一个任务、同一组问题、同口径证据。</span></a>
     </nav>
+    <aside class="atlas-lesson" id="review" tabindex="-1" aria-labelledby="review-question" data-atlas-lesson="comparison"></aside>
   </main>
 </body>
 </html>
