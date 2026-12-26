@@ -1,8 +1,8 @@
 # World Model Atlas 版本记录
 
-## v0.1.1 · 待发布
+## [v0.1.1](https://github.com/chenyl-cloud/world-model-atlas/releases/tag/v0.1.1) · 2026-12-26
 
-基于 [d0574e1](https://github.com/chenyl-cloud/world-model-atlas/commit/d0574e10c60e2beb3976b9c0756a4793d5ad1c54) 的静态站点。v0.1.0 是初始提交及原说明使用的版本名。以下变更尚未发布到在线站点。
+[在线地图](https://chenyl-cloud.github.io/world-model-atlas/) 已上线本版功能。下列变化以原始版本 [v0.1.0 的提交 d0574e1](https://github.com/chenyl-cloud/world-model-atlas/commit/d0574e10c60e2beb3976b9c0756a4793d5ad1c54) 为基准。
 
 - 首页用同一个移杯任务串起四条路线。可开关示意轨迹，直接进入专题或比较页。
 - 搜索优先命中完整名称和别名，合并重复地址，保留术语锚点。例如 `V-JEPA` 与 `V-JEPA 2` 分别进入自己的流程。

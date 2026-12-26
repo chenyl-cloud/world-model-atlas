@@ -8,7 +8,7 @@
 
 [![World Model Atlas 首页。机械臂旁的虚线展示杯子从桌面移向托盘的一种可能轨迹。](docs/home.png)](https://chenyl-cloud.github.io/world-model-atlas/)
 
-> 在线站点由 `main` 分支发布。上图和下文对应此版本源码，未合并的改动可以通过[本地预览](#本地预览)查看。
+> 在线站点由 `main` 分支发布。要保留当前版本，可下载 [v0.1.1 源码](https://github.com/chenyl-cloud/world-model-atlas/releases/tag/v0.1.1) 并按[本地预览](#本地预览)说明运行。
 
 ## 选一条阅读路径
 
